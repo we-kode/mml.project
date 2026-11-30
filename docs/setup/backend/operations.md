@@ -27,7 +27,7 @@ With `PROXY_TLS=false` the reverse proxy trusts the `X-Forwarded-Proto` header. 
 
 Identity and Media keep running, if PostgreSQL or RabbitMQ restart or are not available for a short time:
 
-- Requests to the database are retried up to 3 times with a delay of at most 5 seconds.
+- Requests to the database are retried up to 3 times with a delay of at most 5 seconds. Changes made in one transaction, such as saving an uploaded record, are not retried. They fail as a whole and are rolled back.
 - If the database or the message bus is still not available, the request answers with `503 Service Unavailable` and the header `Retry-After: 5`. The log contains one warning per failed request.
 - On start, the services wait up to 60 seconds for the database. Media also waits for the message bus. If it is still not available after that time, the service stops and Docker restarts it because of `restart: always`.
 - The healthchecks of `wekode.mml.db` and `wekode.mml.mbus` in `docker-compose.yml` let Identity and Media start only, when both accept connections. Check them with `sudo docker compose ps`.
