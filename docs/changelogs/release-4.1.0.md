@@ -67,6 +67,10 @@ sidebar_position: 0
 ### Bug fixes
 
 - Album and day headers are no longer shown twice or in the middle of an album, while more records are loaded.
+- The first start no longer shows the loading screen several times and no longer seems to hang. If the system switched to the dark mode during the start, the app ran its start up to twelve times and loaded the registration and the livestreams each time.
+- A change of the system language is shown at once on the open screen, in the notification and in Android Auto.
+- Records can be played again, if the audio service could not be started. Before, playback failed until the app was restarted.
+- The list marks the playing record again after returning from another list, e.g. from the favorites. Before, the old record stayed marked.
 
 ### Changes
 
