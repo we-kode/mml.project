@@ -54,12 +54,19 @@ sidebar_position: 0
 
 - The dialogs to choose folders, files and covers no longer freeze the app on Windows and stay in front of the app. The app uses `file_selector` instead of `file_picker`. The dialogs show the title of the operating system.
 - Records are uploaded, even if another page of the app was opened while the folder or file dialog was open.
+- Lists and selection dialogs show a scrollbar again. Dragging it loads the items at the target instead of freezing the app. Rows have a fixed height, so the list no longer jumps while items are loaded, and every album or day header is shown once above its first record.
+- Moving the mouse across the icons of a row in **Sync → Audit** no longer breaks the accessibility tree on Windows. Before, the log showed `Failed to update ui::AXTree` on every following navigation and screen readers stopped receiving updates.
 
 ## Mobile app
 
 ### New features
 
 - **Allow listening in the browser** for share links, on by default, if users choose the link settings themselves. See [Download links](../concepts/sharing.mdx#download-links).
+- Lists and selection dialogs have a scrollbar, that can be dragged to jump through long lists. The items at the target are loaded, while the list shows placeholders.
+
+### Bug fixes
+
+- Album and day headers are no longer shown twice or in the middle of an album, while more records are loaded.
 
 ### Changes
 
