@@ -37,12 +37,18 @@ sidebar_position: 0
 - Identity stores the events for groups and clients together with the change in the database and sends them afterwards. Events created while RabbitMQ is not available are sent, when it is available again. The migration adds the table `outbox_message` and runs automatically on start.
 - The Identity CLI no longer connects to RabbitMQ. Changes made with the CLI are sent by the identity service.
 
+### Changes
+
+- Identity creates one session per admin login and stores the description of the device sent with the login (`device_info`, operating system and app version). The logout ends only the session of the current device. Before, it logged the admin out on all devices. A token without a session still ends all sessions on logout. New endpoints of the logged in admin: `GET /api/v1.0/identity/user/sessions`, `DELETE /api/v1.0/identity/user/sessions/{id}` and `POST /api/v1.0/identity/user/sessions/revokeAll`. See [Sessions](../concepts/admins.mdx#sessions).
+
 ## Admin app
 
 ### New features
 
 - On Windows, the update installs the new version and starts it again, see [Install](../customize/administration-app.md#3-install). Before, the installer was downloaded to a folder only the app could see, so Explorer opened another folder.
 - **Allow listening in the browser** for share links and in the link settings for clients, on by default. Defaults saved with **Use as default and do not ask again** in an older version keep listening off. See [Download links](../concepts/sharing.mdx#download-links).
+- **Settings → Signed-in devices** lists the sessions of the admin, ends single sessions and signs out on all devices. **Logout** ends only the session of this device. See [Sessions](../concepts/admins.mdx#sessions).
+- Builds started with `--dart-define=MML_STORAGE_NAMESPACE=<name>` keep their settings and logins apart from other builds on the same computer. Without it nothing changes. See [Run several builds on one computer](../customize/administration-app.md#run-several-builds-on-one-computer).
 
 ### Bug fixes
 
