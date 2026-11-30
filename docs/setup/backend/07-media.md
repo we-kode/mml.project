@@ -200,7 +200,7 @@ Copy [`styling.json`](https://github.com/we-kode/mml.deployment/blob/develop/med
 | Setting | Description |
 | --- | --- |
 | `title` | Title of the app per language, as set in the `app.cfg` of your app. `default` is used for all languages which are not listed. |
-| `colors` | Colors of the light and dark theme as hex values like `#245FA6`. The names are the names of the color roles in the `lib_color_schemes.g.dart` of your app, so you can copy the values from there. Invalid or missing values use the default. |
+| `colors` | Colors of the light and dark theme as hex values like `#245FA6`. The names are the names of the color roles in the `lib_color_schemes.g.dart` of your app, so you can copy the values from there. Invalid or missing values use the default. `outline` is no longer used by the pages and can be left out. |
 
 Set `MEDIA_STYLING` in the `.env` file to the path of the file and restart the service, see below. Without the setting or with a missing or invalid file the defaults are used.
 

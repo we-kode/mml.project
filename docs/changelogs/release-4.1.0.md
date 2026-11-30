@@ -27,7 +27,7 @@ sidebar_position: 0
 
 - On start, the log shows `'TLS:Cert' configured. Listening on https.`, if a certificate is configured. Without a certificate it still shows that the service listens on http.
 
-- Share links can allow listening to their records in the browser. The share page then shows a player for every record. The first playback uses up a single-use link; afterwards only the open page can play its records. If clients may not choose the link settings, the new client setting of the admin app applies. It is off after the update and on for new installations. New links of admins and of clients who choose the settings themselves can only be downloaded, if they are created with an older app. The migration adds the columns `allow_listening` and `listen_grant_hash` to `share_links` and runs automatically on start. See [Download links](../concepts/sharing.mdx#download-links).
+- Share links can allow listening to their records in the browser. The share page then shows a **Listen** button, which opens one player with a list of the records and their titles. The titles are only loaded on **Listen**, the page itself contains none. **Listen** uses up a single-use link; afterwards only the open page can play its records. If clients may not choose the link settings, the new client setting of the admin app applies. It is off after the update and on for new installations. New links of admins and of clients who choose the settings themselves can only be downloaded, if they are created with an older app. The migration adds the columns `allow_listening` and `listen_grant_hash` to `share_links` and runs automatically on start. See [Download links](../concepts/sharing.mdx#download-links).
 
 ### Bug fixes
 
