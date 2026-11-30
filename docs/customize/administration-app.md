@@ -8,6 +8,18 @@ Build your customized administration app for Linux, Windows and macOS. Set up th
 
 To build manually instead, follow the official guides for [Windows](https://docs.flutter.dev/deployment/windows), [Linux](https://docs.flutter.dev/deployment/linux) and [macOS](https://docs.flutter.dev/deployment/macos).
 
+## Run several builds on one computer
+
+The `customize` script sets the id of your `config/app.cfg` as bundle id on macOS, application id on Linux and package identity of the `.msix` on Windows. Installed releases of your fork and of other forks therefore keep their data apart.
+
+Builds started from the source, e.g. with `flutter run` or from `build/windows/x64/runner/Release`, use the ids of the original repository. On Windows they share the settings and the login with every other build started this way. Start them with an own storage namespace:
+
+```bash
+flutter run --dart-define=MML_STORAGE_NAMESPACE=dev
+```
+
+The namespace prefixes the keys of the stored settings, the login and the cover cache. Without it the keys stay unchanged, so existing installations keep their data. A build with a new namespace starts without connection settings.
+
 ## Linux
 
 The Linux build is an unsigned `.zip` of the app bundle. No secrets are needed.

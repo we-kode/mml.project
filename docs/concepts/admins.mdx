@@ -21,3 +21,16 @@ At startup no admin exists. You have to [create the first admin](../setup/backen
     dark: useBaseUrl('/img/admins.png'),
   }}
 />
+
+## Sessions
+
+Every login of an admin creates a session for this device. The admin app sends the operating system with its version and the app version with the login, e.g. `Windows 11 Pro 10.0 (Build 26300) (windows) · 4.1.0`, but not the name of the computer. Builds with a [storage namespace](../customize/administration-app.md#run-several-builds-on-one-computer) add the namespace.
+
+- **Logout** in the admin app ends only the session of this device. The admin stays logged in on other devices.
+- **Settings → Signed-in devices** lists the active sessions of the logged in admin with the device, the login date and the last activity. **This device** marks the own session. **End session** ends one session; ending the own session logs out.
+- **Sign out on all devices** ends all sessions of the admin, including the own one.
+- Changing the password of an admin in the admin list or deleting an admin ends all sessions of this admin.
+
+An ended session can no longer renew its login. An access token issued before stays valid until it expires, by default after 60 minutes (`OpenId:AccessTokenLifetimeMinutes` of the identity service). Afterwards the device shows the login.
+
+Sessions created by admin apps before 4.1.0 show **Unknown device**.
