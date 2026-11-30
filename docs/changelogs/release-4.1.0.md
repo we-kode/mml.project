@@ -27,15 +27,33 @@ sidebar_position: 0
 
 - On start, the log shows `'TLS:Cert' configured. Listening on https.`, if a certificate is configured. Without a certificate it still shows that the service listens on http.
 
+- Share links can allow listening to their records in the browser. The share page then shows a player for every record. The first playback uses up a single-use link; afterwards only the open page can play its records. If clients may not choose the link settings, the new client setting of the admin app applies. It is off after the update and on for new installations. New links of admins and of clients who choose the settings themselves can only be downloaded, if they are created with an older app. The migration adds the columns `allow_listening` and `listen_grant_hash` to `share_links` and runs automatically on start. See [Download links](../concepts/sharing.mdx#download-links).
+
 ### Bug fixes
 
-- A restart or short outage of PostgreSQL or RabbitMQ no longer crashes the services. Database requests are retried up to 3 times. If the outage lasts longer, the request answers with `503 Service Unavailable` and `Retry-After: 5` instead of `500`. See [Outages of the database or the message bus](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
+- A restart or short outage of PostgreSQL or RabbitMQ no longer crashes the services. Database requests are retried up to 3 times; changes made in one transaction, such as saving an uploaded record, are not retried and fail as a whole. If the outage lasts longer, the request answers with `503 Service Unavailable` and `Retry-After: 5` instead of `500`. See [Outages of the database or the message bus](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
 - On start, both services wait up to 60 seconds for the database. Media also waits for the message bus to subscribe to the events.
 - Media no longer stops, if the migration of the bitrates or covers fails. The migration runs again on the next start.
 - Identity stores the events for groups and clients together with the change in the database and sends them afterwards. Events created while RabbitMQ is not available are sent, when it is available again. The migration adds the table `outbox_message` and runs automatically on start.
 - The Identity CLI no longer connects to RabbitMQ. Changes made with the CLI are sent by the identity service.
 
+## Admin app
+
+### New features
+
+- On Windows, the update installs the new version and starts it again, see [Install](../customize/administration-app.md#3-install). Before, the installer was downloaded to a folder only the app could see, so Explorer opened another folder.
+- **Allow listening in the browser** for share links and in the link settings for clients, on by default. Defaults saved with **Use as default and do not ask again** in an older version keep listening off. See [Download links](../concepts/sharing.mdx#download-links).
+
+### Bug fixes
+
+- The dialogs to choose folders, files and covers no longer freeze the app on Windows and stay in front of the app. The app uses `file_selector` instead of `file_picker`. The dialogs show the title of the operating system.
+- Records are uploaded, even if another page of the app was opened while the folder or file dialog was open.
+
 ## Mobile app
+
+### New features
+
+- **Allow listening in the browser** for share links, on by default, if users choose the link settings themselves. See [Download links](../concepts/sharing.mdx#download-links).
 
 ### Changes
 

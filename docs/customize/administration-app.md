@@ -50,6 +50,8 @@ Commit the public `sign.cer` to the branch `customization` of your fork; the wor
 
 With a self-signed certificate, admins import `sign.cer` once before installing the `.msix`: open the file, choose **Install Certificate → Local Machine** and the store **Trusted People**.
 
+When a new version is released, the admin app shows an update hint. On Windows, **Update** downloads the `.msix` into the `Downloads` folder of the user, installs it with `Add-AppxPackage`, closes the app and Windows starts it again, if it ran for at least one minute. If the installation fails, for example because the certificate is not trusted, Explorer opens the folder with the `.msix` to install it manually. The downloaded file is deleted at the next start. An app not installed from the `.msix` opens the downloaded file as before. On macOS the `.dmg` and on Linux the folder of the `.zip` is opened.
+
 ## macOS
 
 The workflow signs the app with a **Developer ID Application** certificate, notarizes it at Apple and packs it into a `.dmg`, so macOS opens it without warnings. You need a membership in the [Apple Developer Program](https://developer.apple.com/programs/). Only the account holder can create Developer ID certificates.

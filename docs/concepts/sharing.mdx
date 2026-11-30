@@ -24,10 +24,12 @@ Download links let anybody download records in a browser, without the app and wi
 
 Whoever opens the link sees a page with the download button. The page is the same for all links and shows only the number of records, whether the link can be used only once and until when it is valid. A single record is downloaded as audio file, several records as ZIP archive named `Records_<date>.zip`. All files are named by the titles of the records. Titles longer than file systems allow are shortened.
 
+If **Allow listening in the browser** is on, the page also shows a player for every record, labeled *Recording 1*, *Recording 2* and so on, so the records can be listened to without downloading them. The records are only played in the browser, the apps do not open them. The option is on by default in the admin app and the mobile app 4.1.0 and newer. Links created before 4.1.0 can only be downloaded. Links of older apps can only be downloaded too, unless clients may not choose the link settings; then the client setting of the admin app applies.
+
 A link contains at most 200 records. Admins change this limit with `Share:MaxRecordsPerLink` in the [appsettings of the Media service](../setup/backend/media#share). A folder counts with all its records, so select smaller folders or fewer records and create several links for more. Admin app and mobile app tell when a selection is too large.
 
 :::info Single-use links
-Opening a link page does not use up a single-use link, so previews of messengers do not invalidate it. The link is used when the download is started. If the download is interrupted, for example because the connection is lost, a single-use link can not be used again and a new link must be created.
+Opening a link page does not use up a single-use link, so previews of messengers do not invalidate it. The link is used when the download is started. If listening is allowed, starting the first playback uses up a single-use link as well. Afterwards the records can only be played on the page on which the playback was started, as long as it stays open. The link can not be downloaded or opened again. The page tells this before. Such a link stays in the list of active links until it expires, so its creator can still delete it. Listening does not use up a link that can be used several times. If the download is interrupted, for example because the connection is lost, a single-use link can not be used again and a new link must be created.
 :::
 
 ### Validity and single use
@@ -36,20 +38,20 @@ Every link expires after the chosen validity of 1 hour, 1 day, 7 days, 30 days o
 
 ### Manage your links
 
-Admins and users manage the links they created themselves, nobody sees the links of others. In the admin app open **Settings → My active links**, in the mobile app **Settings → My active links** (shown to users who may share). The list shows the number of records, whether the link is a single-use link, the creation date and the expiry date of every active link.
+Admins and users manage the links they created themselves, nobody sees the links of others. In the admin app open **Settings → My active links**, in the mobile app **Settings → My active links** (shown to users who may share). The list shows the number of records, whether the link is a single-use link, whether it may be listened to in the browser, the creation date and the expiry date of every active link.
 
 If users lose the right to share a record of a link, the link is revoked. This happens a moment after a rule is changed or deleted, because the links are checked in the background, when a group is deleted and when the groups of a client change. Only the links containing a record the user may not share anymore are revoked, the other links stay valid. Changes of records, for example of their genre, are checked when the link is opened. Links of admins are never revoked this way. If the rights of a client can not be loaded from the Identity service, its links are kept. The mobile app loads the rights to share when the settings are opened and when the first record of a selection is selected. Deleting a link makes it invalid immediately. Everybody who already received the link can no longer download anything. The link itself is not stored on the server, only a hash of it, so it can not be shown again. Create a new link if you lost it. Used and expired links disappear from the list.
 
 ### Link settings of admins
 
-In the admin app under **Settings → Share links** admins choose validity and single use for their links. With **Use as default and do not ask again** these values are used without a dialog. Otherwise a dialog asks for the values every time an admin shares.
+In the admin app under **Settings → Share links** admins choose validity, single use and **Allow listening in the browser** for their links. With **Use as default and do not ask again** these values are used without a dialog. Otherwise a dialog asks for the values every time an admin shares.
 
 ### Link settings of users
 
 Under **Settings → Share links → Clients** admins decide how the links of users are created:
 
-- **Clients choose the link settings themselves** is off by default. The settings of the admin app for clients apply then (single-use link, 90 days by default) and the users get no options.
-- If it is on, users choose validity and single use in the mobile app, in the same way as admins. The settings page of the app is available without connection to the server and shows the section only to users who may share.
+- **Clients choose the link settings themselves** is off by default. The settings of the admin app for clients apply then (single-use link, 90 days and listening in the browser allowed by default; installations updated from an older version start with listening off) and the users get no options.
+- If it is on, users choose validity, single use and listening in the browser in the mobile app, in the same way as admins. The settings page of the app is available without connection to the server and shows the section only to users who may share.
 
 ### Who may share
 
