@@ -107,6 +107,21 @@ Remove the `TLS` section or leave `Cert` empty to run the service on http, if TL
 | --- | --- |
 | `MaxCoverSizeMb` | Largest cover an admin can set in the record details, 8 MB by default. Larger images are rejected. Covers from the id3 tags of uploaded records and from partners are not limited. The cover is sent base64 encoded, so the request is about a third larger than the image and must stay below the `FILE_UPLOAD_LIMIT` of the reverse proxy. |
 
+### Storage
+
+```json
+"Storage": {
+    "Paths": {
+      "Records": "/records",
+      "Data": "/"
+    }
+  },
+```
+
+| Setting | Description |
+| --- | --- |
+| `Paths` | Paths inside the Media container whose filesystem usage the admin app shows in the settings, by name. `Records` is the volume `VOL_RECORDS`, `Data` is the filesystem Docker stores the containers on, which usually also holds the database. These two are used if the section is missing. Paths that do not exist are left out. See [Storage usage](./operations.md#storage-usage). |
+
 ### Share
 
 ```json
