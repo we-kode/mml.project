@@ -29,6 +29,8 @@ sidebar_position: 0
 
 - Share links can allow listening to their records in the browser. The share page then shows a **Listen** button, which opens one player with a list of the records and their titles. The titles are only loaded on **Listen**, the page itself contains none. **Listen** uses up a single-use link; afterwards only the open page can play its records. If clients may not choose the link settings, the new client setting of the admin app applies. It is off after the update and on for new installations. New links of admins and of clients who choose the settings themselves can only be downloaded, if they are created with an older app. The migration adds the columns `allow_listening` and `listen_grant_hash` to `share_links` and runs automatically on start. See [Download links](../concepts/sharing.mdx#download-links).
 
+- Admins see the usage of the storage of the records and of the server in the admin app. See [Storage usage](../setup/backend/operations.md#storage-usage).
+
 ### Bug fixes
 
 - A restart or short outage of PostgreSQL or RabbitMQ no longer crashes the services. Database requests are retried up to 3 times; changes made in one transaction, such as saving an uploaded record, are not retried and fail as a whole. If the outage lasts longer, the request answers with `503 Service Unavailable` and `Retry-After: 5` instead of `500`. See [Outages of the database or the message bus](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
@@ -45,6 +47,7 @@ sidebar_position: 0
 
 ### New features
 
+- **Settings → Storage** shows the usage of the storage of the records and of the server and database as bars. If a storage reaches the threshold set in **Warn from** (90 % by default), every list shows a notice to extend it. Needs Media 4.1.0, older servers show no storage section. See [Storage usage](../setup/backend/operations.md#storage-usage).
 - On Windows, the update installs the new version and starts it again, see [Install](../customize/administration-app.md#3-install). Before, the installer was downloaded to a folder only the app could see, so Explorer opened another folder.
 - **Allow listening in the browser** for share links and in the link settings for clients, on by default. Defaults saved with **Use as default and do not ask again** in an older version keep listening off. See [Download links](../concepts/sharing.mdx#download-links).
 - **Settings → Signed-in devices** lists the sessions of the admin, ends single sessions and signs out on all devices. **Logout** ends only the session of this device. See [Sessions](../concepts/admins.mdx#sessions).

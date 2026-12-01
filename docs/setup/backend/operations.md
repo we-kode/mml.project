@@ -23,6 +23,17 @@ The external proxy has to send the headers `X-Forwarded-For` and `X-Forwarded-Pr
 With `PROXY_TLS=false` the reverse proxy trusts the `X-Forwarded-Proto` header. Allow only your external proxy to reach `SSL_PORT`, e.g. with a firewall rule.
 :::
 
+## Storage usage
+
+The admin app shows in **Settings → Storage** how much of the storages of the server is used:
+
+- **Media**: the filesystem of `VOL_RECORDS`, e.g. an external disk.
+- **Server & database**: the filesystem Docker stores the containers on. The database folder `PGDATA_VOL` usually lies on it as well.
+
+Media measures the whole filesystem a path lies on, like `df`. If both lie on the same disk, both show the same values. If a storage reaches the threshold set in **Settings → Storage → Warn from** (90 % by default), the bar turns red and every list of the admin app shows a notice to extend the storage until the usage is below the threshold again. The admin app loads the usage after the login and every 30 minutes.
+
+If `PGDATA_VOL` lies on another disk than the Docker data, mount it read only into Media and add it to `Storage:Paths` of the [Media settings](./07-media.md#storage), e.g. `${PGDATA_VOL}:/storage/database:ro` and `"Database": "/storage/database"`. Media only reads the usage of the filesystem, not the files.
+
 ## Outages of the database or the message bus
 
 Identity and Media keep running, if PostgreSQL or RabbitMQ restart or are not available for a short time:
