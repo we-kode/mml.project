@@ -28,11 +28,15 @@ When a group is deleted, announcements which were only shown to this group are d
 
 ## Announcements in the app
 
-When the app is opened, it shows the active announcements in one dialog. The symbol and its color show the type: the primary color of the app for information, orange for maintenance and the error color for important announcements. With **Next** and **Back** the users page through the announcements; long messages can be scrolled. The dialog can only be closed with **Close** on the last announcement.
+The app shows the active announcements in a banner with the width of the list entries, fixed below the filter of the lists of records, playlists and livestreams. It loads them when the app starts and whenever it comes back to the foreground, so a new announcement appears without a restart. Without active announcements the banner takes no space.
 
-Announcements marked with **Do not show again** are not shown on start anymore until an admin changes them. All other announcements are shown again on the next start.
+The background color of the banner shows the type, together with its symbol: the primary container color of the app for information, the tertiary container color for maintenance and the error container color for important announcements. The title is bold and the close button is next to it. With several announcements the users swipe between them; dots at the bottom show the position, the active one is filled.
 
-In the settings section **Announcements** the users can turn off **Show announcements on start** and read all active announcements, including the hidden ones, with **Show current announcements**.
+The banner always has the same height and shows the title and the first two lines of the message. If the message is longer, the banner shows **More** below it. A tap on the banner opens the full text in a sheet, where it can be scrolled and selected.
+
+The close button hides an announcement until an admin changes it. Afterwards **Undo** shows it again. Every type can be hidden.
+
+In the settings section **Announcements** the users can turn off **Show announcement banner** and read all active announcements, including the hidden ones, with **Show current announcements**. The sheet shows one announcement per page and fits its height to the text; the users swipe between them.
 
 :::info Older servers
 The apps keep working with servers without announcements. The mobile app shows no announcements and the admin app shows a hint in the tab **Announcements**.

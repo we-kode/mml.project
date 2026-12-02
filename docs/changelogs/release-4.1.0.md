@@ -85,6 +85,7 @@ sidebar_position: 0
 ### Changes
 
 - Playlists are shared with the share icon of the platform instead of the download icon. A single shared playlist is saved as `<name>.mml`. The file format is unchanged. See [Share playlists](../concepts/offline_playlists.mdx#share-playlists).
+- [Announcements](../concepts/announcements.mdx#announcements-in-the-app) are shown in a banner below the filter of the lists instead of a dialog on start. The app reloads them whenever it comes to the foreground, so new announcements appear without a restart. Users swipe between several announcements, tap one to read the full text and hide it with the close button, which can be undone. **Show announcements on start** is renamed to **Show announcement banner** and keeps its value. Needs no server update.
 - The iOS app is built with the Swift Package Manager only. The CocoaPods integration (`Podfile`, Pods references in the Xcode project) is removed, which shortens the build.
 - The [iOS workflow](../customize/ios.md#workflow) builds on the `xcode-27` runner with the iOS 27 SDK. From April 2027 App Store Connect accepts only apps built with this SDK or later (`ITMS-90725`).
 
