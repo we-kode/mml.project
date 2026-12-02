@@ -31,6 +31,8 @@ sidebar_position: 0
 
 - Admins see the usage of the storage of the records and of the server in the admin app. See [Storage usage](../setup/backend/operations.md#storage-usage).
 
+- Media stores a copy of the offline playlists of clients. New endpoints of clients: `GET /api/v2.0/media/favorite/state`, `POST /api/v2.0/media/favorite/changes` (at most 500 changes), `GET /api/v2.0/media/favorite`, `GET /api/v2.0/media/favorite/{id}/entries` and `DELETE /api/v2.0/media/favorite`. Admins copy the playlists of one client to another with `POST /api/v2.0/media/favorite/transfer`. The requests of a client are limited to 300 per minute and 10 deletions per hour, above the limit Media answers with `429` and `Retry-After`. A client keeps at most 1000 playlists and 50000 saved records on the server; new playlists and records above the limit are ignored and reported with `limitReached`, deletions are always applied. When a client is deleted, Media deletes its playlists. The migration adds the tables `favorite_lists`, `favorite_entries` and `favorite_states` and runs automatically on start. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
+
 ### Bug fixes
 
 - A restart or short outage of PostgreSQL or RabbitMQ no longer crashes the services. Database requests are retried up to 3 times; changes made in one transaction, such as saving an uploaded record, are not retried and fail as a whole. If the outage lasts longer, the request answers with `503 Service Unavailable` and `Retry-After: 5` instead of `500`. See [Outages of the database or the message bus](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
@@ -51,6 +53,7 @@ sidebar_position: 0
 - On Windows, the update installs the new version and starts it again, see [Install](../customize/administration-app.md#3-install). Before, the installer was downloaded to a folder only the app could see, so Explorer opened another folder.
 - **Allow listening in the browser** for share links and in the link settings for clients, on by default. Defaults saved with **Use as default and do not ask again** in an older version keep listening off. See [Download links](../concepts/sharing.mdx#download-links).
 - **Settings → Signed-in devices** lists the sessions of the admin, ends single sessions and signs out on all devices. **Logout** ends only the session of this device. See [Sessions](../concepts/admins.mdx#sessions).
+- **Assume groups and favorites and delete** in the registration of a client also transfers the backed up offline playlists of the similar client. If the transfer fails, the similar client is kept. See [Move playlists to a new device](../concepts/offline_playlists.mdx#move-playlists-to-a-new-device).
 - Builds started with `--dart-define=MML_STORAGE_NAMESPACE=<name>` keep their settings and logins apart from other builds on the same computer. Without it nothing changes. See [Run several builds on one computer](../customize/administration-app.md#run-several-builds-on-one-computer).
 
 ### Bug fixes
@@ -66,6 +69,7 @@ sidebar_position: 0
 
 - **Allow listening in the browser** for share links, on by default, if users choose the link settings themselves. See [Download links](../concepts/sharing.mdx#download-links).
 - Lists and selection dialogs have a scrollbar, that can be dragged to jump through long lists. The items at the target are loaded, while the list shows placeholders.
+- **Back up favorites on server** stores the offline playlists on the server, on by default. Changes made offline are sent later, an interrupted upload continues with the last confirmed block. Turning it off deletes the copy on the server. Playlists transferred by the admin are downloaded on request. Needs Media 4.1.0, with older servers the playlists stay on the device only. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
 
 ### Bug fixes
 
@@ -74,9 +78,12 @@ sidebar_position: 0
 - A change of the system language is shown at once on the open screen, in the notification and in Android Auto.
 - Records can be played again, if the audio service could not be started. Before, playback failed until the app was restarted.
 - The list marks the playing record again after returning from another list, e.g. from the favorites. Before, the old record stayed marked.
+- Saving a record in a playlist now works, if the record is already saved in another playlist. Before, the record was not added to the chosen playlist.
+- If the server refuses a record while several records are downloaded, e.g. because it was deleted, the other records are still downloaded. Afterwards the app shows how many records could not be downloaded; an import lists them by title. If the server cannot be reached anymore, the download stops. **Cancel** stops the download after the current record. Before, an error or **Cancel** closed the dialog while the download went on and closed it a second time, which could close the page behind it.
 
 ### Changes
 
+- Playlists are shared with the share icon of the platform instead of the download icon. A single shared playlist is saved as `<name>.mml`. The file format is unchanged. See [Share playlists](../concepts/offline_playlists.mdx#share-playlists).
 - The iOS app is built with the Swift Package Manager only. The CocoaPods integration (`Podfile`, Pods references in the Xcode project) is removed, which shortens the build.
 - The [iOS workflow](../customize/ios.md#workflow) builds on the `xcode-27` runner with the iOS 27 SDK. From April 2027 App Store Connect accepts only apps built with this SDK or later (`ITMS-90725`).
 
