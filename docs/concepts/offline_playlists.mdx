@@ -19,3 +19,28 @@ This tracks are saved on the client device and can be listened to, even when the
     dark: useBaseUrl('/img/offline_playlists.png'),
   }}
 />
+
+## Backup on the server
+
+The mobile app stores the playlists of a client on the server as well, if **Back up favorites on server** is on in the settings. It is on by default, also after the update of an existing installation. The device stays the source of the playlists: the server keeps a copy, which is used to move the playlists to a new device. The admin cannot see the playlists.
+
+- Every change on the device (create, rename or delete a playlist, save or remove a record) is stored on the device first and sent to the server in blocks of at most 500 changes. Changes made without connection, including deletions, are sent as soon as the server can be reached again. Deleted playlists and records do not come back.
+- After the update the app uploads the existing playlists once, playlist by playlist in blocks. If the connection breaks during the upload, the next attempt continues after the last block the server confirmed. A block sent twice does not create duplicates. The app tries again after 5 seconds, 30 seconds and 2 minutes, later on the next start or when it comes back to the foreground.
+- Records which were deleted on the server stay in the playlist on the device and can still be played. The server keeps them in its copy as well, with the checksum and the title of the record.
+- Turning **Back up favorites on server** off deletes the playlists of the client on the server, the playlists on the device are kept. Turning it on again uploads them again. The app applies the setting only after it stayed unchanged for 30 seconds, so switching it on and off quickly causes no requests. The server limits the requests per client: 300 requests per minute for the playlists and 10 deletions per hour. Above the limit it answers with `429 Too Many Requests` and `Retry-After`, and the app waits.
+- The server keeps at most 1000 playlists and 50000 saved records of all playlists per client. Above the limit, new playlists and records are kept on the device only, deletions are always applied. A transfer to a new device copies only up to this limit.
+- When a client is deleted, e.g. by removing its registration, the server deletes its playlists.
+
+## Move playlists to a new device
+
+When a new device is registered and the admin app shows a similar client, the admin can choose **Assume groups and favorites and delete**. The new client gets the groups and the playlists, which the old client backed up on the server, then the old client is deleted. Playlists with the same name are merged. If the playlists cannot be transferred, the old client is kept and the admin app shows a message.
+
+The new device receives the playlists on the next start, when it comes back to the foreground or when the playlists are opened. It asks whether the records shall be downloaded **Now** or **Later**. Records are found by their checksum, so records which were uploaded again are found as well. Records which no longer exist or which the client may not access are listed and removed from the playlist. If single records cannot be downloaded, the others are still downloaded. Records which were not downloaded, because the download was cancelled, failed or the server could not be reached anymore, are offered again on the next start.
+
+## Share playlists
+
+Select playlists or records in the playlists and tap the share icon of the platform at the top right. The app creates an `.mml` file named like the playlist, or by date and time if several playlists are shared. Whoever opens the file with My Media Lib imports the playlists and downloads the records the client may access. Playlists are only shared as file, not as [share link](./sharing).
+
+:::info Older servers
+Servers without the backup answer with `404`. The app keeps the playlists on the device only and the admin app deletes a similar client without transferring playlists.
+:::
