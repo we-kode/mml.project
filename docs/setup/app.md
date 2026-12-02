@@ -30,7 +30,7 @@ If the old domain is already switched off, scan the connection settings QR code 
 
 ## Announcements
 
-After the start the app shows the active [announcements](../concepts/announcements) of the admins. This can be turned off in the settings section **Announcements** with **Show announcements on start**; the announcements can still be read there with **Show current announcements**.
+The app shows the active [announcements](../concepts/announcements) of the admins in a banner below the filter of the lists and reloads them whenever it comes to the foreground. The banner can be turned off in the settings section **Announcements** with **Show announcement banner**; the announcements can still be read there with **Show current announcements**.
 
 ## Android Auto
 
