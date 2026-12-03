@@ -33,6 +33,9 @@ sidebar_position: 0
 
 - Media stores a copy of the offline playlists of clients. New endpoints of clients: `GET /api/v2.0/media/favorite/state`, `POST /api/v2.0/media/favorite/changes` (at most 500 changes), `GET /api/v2.0/media/favorite`, `GET /api/v2.0/media/favorite/{id}/entries` and `DELETE /api/v2.0/media/favorite`. Admins copy the playlists of one client to another with `POST /api/v2.0/media/favorite/transfer`. The requests of a client are limited to 300 per minute and 10 deletions per hour, above the limit Media answers with `429` and `Retry-After`. A client keeps at most 1000 playlists and 50000 saved records on the server; new playlists and records above the limit are ignored and reported with `limitReached`, deletions are always applied. When a client is deleted, Media deletes its playlists. The migration adds the tables `favorite_lists`, `favorite_entries` and `favorite_states` and runs automatically on start. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
 
+- Media counts the plays of streamed records and livestreams as anonymous statistics. New endpoints: `POST /api/v2.0/media/statistics/report` for clients (at most 50 plays, 60 requests per minute) and `GET /api/v2.0/media/statistics/status`, `summary`, `top` (ranked by `plays`, `time` or `skipRate`), `trends`, `discovered`, `genres`, `heatmap`, `timeline` and `unplayed` for admins. Only counters per day, hour and year are stored, never a client id. The new settings `StatisticsEnabled`, `StatisticsRetentionDays` and `StatisticsYears` are saved with the existing settings endpoint. The migration adds the tables `stats_record_daily`, `stats_livestream_daily`, `stats_hourly`, `stats_daily`, `stats_record_yearly`, `stats_livestream_yearly`, `stats_heatmap_yearly` and `stats_month_yearly` and runs automatically on start. See [Statistics](../concepts/statistics.mdx).
+- Identity knows which clients are online. New endpoints of clients: `POST /api/v2.0/identity/client/heartbeat` with `{ "listening": true|false }` and `DELETE /api/v2.0/identity/client/heartbeat`. The client list returns `isOnline` and `isListening` and filters with `online`. Changes are sent at once to admins connected to the socket `/hub/client/status` (`CLIENT_STATUS_CHANGED`). The status is kept in memory only. See [Online status](../concepts/statistics.mdx#online-status).
+
 ### Bug fixes
 
 - **Next** and **Previous** in the player follow the order of the list. Before, records with the same date, e.g. from a date tag without time, were ordered differently in the list and in the player, so the player could skip records or jump to another day. The list also keeps this order across its pages.
@@ -42,6 +45,7 @@ sidebar_position: 0
 - Media no longer stops, if the migration of the bitrates or covers fails. The migration runs again on the next start.
 - Identity stores the events for groups and clients together with the change in the database and sends them afterwards. Events created while RabbitMQ is not available are sent, when it is available again. The migration adds the table `outbox_message` and runs automatically on start.
 - The Identity CLI no longer connects to RabbitMQ. Changes made with the CLI are sent by the identity service.
+- Streaming a livestream, which is deleted at the same time, answers with 403 instead of an internal server error.
 
 ### Changes
 
@@ -61,6 +65,8 @@ sidebar_position: 0
 - **Allow listening in the browser** for share links and in the link settings for clients, on by default. Defaults saved with **Use as default and do not ask again** in an older version keep listening off. See [Download links](../concepts/sharing.mdx#download-links).
 - **Settings → Signed-in devices** lists the sessions of the admin, ends single sessions and signs out on all devices. **Logout** ends only the session of this device. See [Sessions](../concepts/admins.mdx#sessions).
 - **Assume groups and favorites and delete** in the registration of a client also transfers the backed up offline playlists of the similar client. If the transfer fails, the similar client is kept. See [Move playlists to a new device](../concepts/offline_playlists.mdx#move-playlists-to-a-new-device).
+- **Statistics** shows anonymous listening statistics of a period with key figures, course, top 10 lists, similar titles, skip rates, rising and falling entries, newly discovered records, the genre course, heatmaps of the listening times and the records never played, and exports them as PDF or CSV. **Settings → Statistics** turns the statistics on or off and sets their retention. If the statistics are turned off, the navigation item is shown but cannot be selected. Needs Media 4.1.0, older servers show no statistics. See [Statistics](../concepts/statistics.mdx).
+- The client list shows live whether a client is online and listening, and filters the online clients with **Online**. Needs Identity 4.1.0. See [Online status](../concepts/statistics.mdx#online-status).
 - Builds started with `--dart-define=MML_STORAGE_NAMESPACE=<name>` keep their settings and logins apart from other builds on the same computer. Without it nothing changes. See [Run several builds on one computer](../customize/administration-app.md#run-several-builds-on-one-computer).
 
 ### Bug fixes
@@ -70,6 +76,7 @@ sidebar_position: 0
 - The dialogs to choose folders, files and covers no longer freeze the app on Windows and stay in front of the app. The app uses `file_selector` instead of `file_picker`. The dialogs show the title of the operating system.
 - Records are uploaded, even if another page of the app was opened while the folder or file dialog was open.
 - Lists and selection dialogs show a scrollbar again. Dragging it loads the items at the target instead of freezing the app. Rows have a fixed height, so the list no longer jumps while items are loaded, and every album or day header is shown once above its first record.
+- A second click on the tag **Inactive** of the client list turns it off. Before, the click set it to the opposite of **New**, so it could only be removed with its delete icon.
 - Moving the mouse across the icons of a row in **Sync → Audit** no longer breaks the accessibility tree on Windows. Before, the log showed `Failed to update ui::AXTree` on every following navigation and screen readers stopped receiving updates.
 
 ### Breaking changes
@@ -85,6 +92,8 @@ sidebar_position: 0
 - Animations use the colors of the chosen palette.
 - The navigation bar shows icons only and marks the selected page with an indicator and a filled icon, so it is visible with black and white system colors too. The playing record is marked in the colors of the share pages. The player, the filter chips and the text fields (now outlined) use the color roles of the design system.
 - **Allow listening in the browser** for share links, on by default, if users choose the link settings themselves. See [Download links](../concepts/sharing.mdx#download-links).
+- The app reports finished plays of streamed records and livestreams to the anonymous statistics of the server. Records of offline playlists are not reported. See [Statistics](../concepts/statistics.mdx).
+- The app tells the server, whether it is online and playing something, but not what. **Settings → Share online status** hides the status. See [Online status](../concepts/statistics.mdx#online-status).
 - Lists and selection dialogs have a scrollbar, that can be dragged to jump through long lists. The items at the target are loaded, while the list shows placeholders.
 - **Back up favorites on server** stores the offline playlists on the server, on by default. Changes made offline are sent later, an interrupted upload continues with the last confirmed block. Turning it off deletes the copy on the server. Playlists transferred by the admin are downloaded on request. Needs Media 4.1.0, with older servers the playlists stay on the device only. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
 
@@ -123,7 +132,8 @@ sudo docker compose up -d wekode.mml.reverseproxy
 4. If you build a customized iOS app, change `runs-on: macos-15` of the `build-ios` job to `runs-on: xcode-27` and add the step that shows the Xcode and iOS SDK version. See [iOS workflow](../customize/ios.md#workflow). Remove an own `ios/Podfile`, if your fork still has one.
 5. If you build customized apps, delete `lib_color_schemes.g.dart` from `config` and add `appTitle_uk` to `app.cfg`, see [Fork and release](../customize/fork-and-release.md#customize). Your apps use the WeKoDe colors afterwards.
 6. If you use an own `styling.json` for the share pages, you can take over the new WeKoDe colors and the title `uk` from the [default file](https://github.com/we-kode/mml.deployment/blob/develop/media/styling.json).
-7. Recommended: copy the new `docker-compose.yml` to use the healthchecks of the database and the message bus and to keep the data of the message bus. Without them the services still recover, but restart until the database and the message bus are ready. The data of the old anonymous volume is not moved to the new volume. The user from `rabbitmq.conf` is created again on start, users added by hand must be added again. Before you recreate the services, make sure that the queue `mml.media.queue` is empty.
+7. If you publish a privacy policy, add the listening statistics and the online status, see [Privacy policy](../concepts/statistics.mdx#privacy-policy). To not record statistics, turn them off in the admin app with **Settings → Statistics**.
+8. Recommended: copy the new `docker-compose.yml` to use the healthchecks of the database and the message bus and to keep the data of the message bus. Without them the services still recover, but restart until the database and the message bus are ready. The data of the old anonymous volume is not moved to the new volume. The user from `rabbitmq.conf` is created again on start, users added by hand must be added again. Before you recreate the services, make sure that the queue `mml.media.queue` is empty.
 
 ```bash
 sudo docker compose exec wekode.mml.mbus rabbitmqctl list_queues name messages

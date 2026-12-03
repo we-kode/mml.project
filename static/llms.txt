@@ -25,7 +25,7 @@
 
 ## Changelogs
 
-- [Release 4.1.0](https://we-kode.github.io/mml.project/changelogs/4.1.0): Upcoming release, static privacy policy and legal information pages of the reverse proxy and the upgrade from 4.0.2.
+- [Release 4.1.0](https://we-kode.github.io/mml.project/changelogs/4.1.0): Upcoming release, static privacy policy and legal information pages of the reverse proxy, listening statistics and the upgrade from 4.0.2.
 - [Release 4.0.2](https://we-kode.github.io/mml.project/changelogs/4.0.2): Bugfixes of the message bus connection with special characters in user or password and of the login on instances with upper case letters, and the upgrade from 4.0.1.
 - [Release 4.0.1](https://we-kode.github.io/mml.project/changelogs/4.0.1): Bugfix of the reverse proxy for services without TLS and the upgrade from 4.0.0.
 - [Release 4.0.0](https://we-kode.github.io/mml.project/changelogs/4.0.0): New features, bugfixes and breaking changes of 4.0.0 and the upgrade from 3.x.
@@ -41,6 +41,7 @@
 - [Announcements](https://we-kode.github.io/mml.project/concepts/announcements): Messages of the admins shown in the mobile app.
 - [Sharing](https://we-kode.github.io/mml.project/concepts/sharing): Links to searches and playbacks, download links and continuing the last playback.
 - [Appearance and language](https://we-kode.github.io/mml.project/concepts/appearance): Mode, color palettes and language of the apps.
+- [Statistics](https://we-kode.github.io/mml.project/concepts/statistics): Anonymous listening statistics, their retention and export, and the online status of the clients.
 
 ## Customization
 
