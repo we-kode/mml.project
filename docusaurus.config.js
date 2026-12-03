@@ -1,8 +1,43 @@
 // @ts-check
 // Note: type annotations allow type checking and IDEs autocompletion
 
-const lightCodeTheme = require('prism-react-renderer/themes/github');
-const darkCodeTheme = require('prism-react-renderer/themes/dracula');
+/** Syntax colors from WeKoDe design system tokens; the tokens switch between light and dark themselves. */
+const codeTheme = {
+  plain: {
+    color: 'var(--wkd-sys-color-on-surface)',
+    backgroundColor: 'var(--wkd-sys-color-surface-container-lowest)',
+  },
+  styles: [
+    {
+      types: ['comment', 'prolog', 'doctype', 'cdata'],
+      style: { color: 'var(--wkd-sys-color-on-surface-variant)', fontStyle: 'italic' },
+    },
+    {
+      types: ['punctuation', 'operator'],
+      style: { color: 'var(--wkd-sys-color-on-surface-variant)' },
+    },
+    {
+      types: ['keyword', 'tag', 'selector', 'builtin', 'atrule'],
+      style: { color: 'var(--wkd-sys-color-primary)' },
+    },
+    {
+      types: ['string', 'char', 'attr-value', 'inserted', 'url'],
+      style: { color: 'var(--wkd-sys-color-success)' },
+    },
+    {
+      types: ['number', 'boolean', 'constant', 'symbol', 'regex', 'variable'],
+      style: { color: 'var(--wkd-sys-color-warning)' },
+    },
+    {
+      types: ['deleted', 'important'],
+      style: { color: 'var(--wkd-sys-color-error)' },
+    },
+    {
+      types: ['function', 'class-name', 'attr-name', 'property'],
+      style: { fontWeight: '600' },
+    },
+  ],
+};
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
@@ -40,7 +75,11 @@ const config = {
         },
         blog: false,
         theme: {
-          customCss: require.resolve('./src/css/custom.css'),
+          customCss: [
+            require.resolve('@fontsource-variable/roboto'),
+            require.resolve('@fontsource-variable/roboto-mono'),
+            require.resolve('./src/css/custom.css'),
+          ],
         },
       }),
     ],
@@ -84,13 +123,13 @@ const config = {
         ],
       },
       footer: {
-        style: 'dark',
+        style: 'light',
         copyright: `Copyright © ${new Date().getFullYear()} WeKoDe`,
         links: [],
       },
       prism: {
-        theme: lightCodeTheme,
-        darkTheme: darkCodeTheme,
+        theme: codeTheme,
+        darkTheme: codeTheme,
       },
     }),
 };
