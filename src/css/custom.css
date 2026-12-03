@@ -4,28 +4,64 @@
  * work well for content-centric websites.
  */
 
-/* You can override the default Infima variables here. */
-:root {
-  --ifm-color-primary: #005db9;
-  --ifm-color-primary-dark: #0054a7;
-  --ifm-color-primary-darker: #004f9d;
-  --ifm-color-primary-darkest: #004182;
-  --ifm-color-primary-light: #0066cb;
-  --ifm-color-primary-lighter: #006bd5;
-  --ifm-color-primary-lightest: #0079f1;
+/* Colors of the WeKoDe design system. The Infima variables use only these tokens. */
+:root,
+[data-theme='light'] {
+  --wkd-sys-color-primary: #0e42a0;
+  --wkd-sys-color-primary-dark: #0d3b90;
+  --wkd-sys-color-primary-darker: #0c3888;
+  --wkd-sys-color-primary-darkest: #0a2e70;
+  --wkd-sys-color-primary-light: #114fbf;
+  --wkd-sys-color-primary-lighter: #1255ce;
+  --wkd-sys-color-primary-lightest: #276dec;
+  --wkd-sys-color-surface: #f8f9fc;
+  --wkd-sys-color-on-surface: #191c20;
+  --wkd-sys-color-on-surface-variant: #43474e;
+  --wkd-sys-color-surface-container-low: #f2f3f9;
+  --wkd-sys-color-surface-container: #eceef4;
+  --wkd-sys-color-surface-container-high: #e6e8ee;
+  --wkd-sys-color-outline-variant: #c3c6cf;
+}
+
+[data-theme='dark'] {
+  --wkd-sys-color-primary: #b3c6e8;
+  --wkd-sys-color-primary-dark: #93aede;
+  --wkd-sys-color-primary-darker: #84a3da;
+  --wkd-sys-color-primary-darkest: #547fcb;
+  --wkd-sys-color-primary-light: #bbccea;
+  --wkd-sys-color-primary-lighter: #becfeb;
+  --wkd-sys-color-primary-lightest: #cad7ef;
+  --wkd-sys-color-surface: #111318;
+  --wkd-sys-color-on-surface: #e1e2e8;
+  --wkd-sys-color-on-surface-variant: #c3c6cf;
+  --wkd-sys-color-surface-container-low: #191c20;
+  --wkd-sys-color-surface-container: #1d2024;
+  --wkd-sys-color-surface-container-high: #282a2f;
+  --wkd-sys-color-outline-variant: #43474e;
+}
+
+:root,
+[data-theme='dark'] {
+  --ifm-color-primary: var(--wkd-sys-color-primary);
+  --ifm-color-primary-dark: var(--wkd-sys-color-primary-dark);
+  --ifm-color-primary-darker: var(--wkd-sys-color-primary-darker);
+  --ifm-color-primary-darkest: var(--wkd-sys-color-primary-darkest);
+  --ifm-color-primary-light: var(--wkd-sys-color-primary-light);
+  --ifm-color-primary-lighter: var(--wkd-sys-color-primary-lighter);
+  --ifm-color-primary-lightest: var(--wkd-sys-color-primary-lightest);
+  --ifm-background-color: var(--wkd-sys-color-surface);
+  --ifm-background-surface-color: var(--wkd-sys-color-surface-container-low);
+  --ifm-navbar-background-color: var(--wkd-sys-color-surface-container-low);
+  --ifm-footer-background-color: var(--wkd-sys-color-surface-container);
+  --ifm-font-color-base: var(--wkd-sys-color-on-surface);
+  --ifm-font-color-secondary: var(--wkd-sys-color-on-surface-variant);
+  --ifm-toc-border-color: var(--wkd-sys-color-outline-variant);
+  --ifm-code-background: var(--wkd-sys-color-surface-container-high);
   --ifm-code-font-size: 95%;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
 [data-theme='dark'] {
-  --ifm-color-primary: #a8c8ff;
-  --ifm-color-primary-dark: #7eadff;
-  --ifm-color-primary-darker: #69a0ff;
-  --ifm-color-primary-darkest: #2978ff;
-  --ifm-color-primary-light: #d2e3ff;
-  --ifm-color-primary-lighter: #e7f0ff;
-  --ifm-color-primary-lightest: #ffffff;
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
 
