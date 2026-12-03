@@ -35,6 +35,8 @@ sidebar_position: 0
 
 ### Bug fixes
 
+- **Next** and **Previous** in the player follow the order of the list. Before, records with the same date, e.g. from a date tag without time, were ordered differently in the list and in the player, so the player could skip records or jump to another day. The list also keeps this order across its pages.
+
 - A restart or short outage of PostgreSQL or RabbitMQ no longer crashes the services. Database requests are retried up to 3 times; changes made in one transaction, such as saving an uploaded record, are not retried and fail as a whole. If the outage lasts longer, the request answers with `503 Service Unavailable` and `Retry-After: 5` instead of `500`. See [Outages of the database or the message bus](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
 - On start, both services wait up to 60 seconds for the database. Media also waits for the message bus to subscribe to the events.
 - Media no longer stops, if the migration of the bitrates or covers fails. The migration runs again on the next start.
@@ -44,11 +46,16 @@ sidebar_position: 0
 ### Changes
 
 - Identity creates one session per admin login and stores the description of the device sent with the login (`device_info`, operating system and app version). The logout ends only the session of the current device. Before, it logged the admin out on all devices. A token without a session still ends all sessions on logout. New endpoints of the logged in admin: `GET /api/v1.0/identity/user/sessions`, `DELETE /api/v1.0/identity/user/sessions/{id}` and `POST /api/v1.0/identity/user/sessions/revokeAll`. See [Sessions](../concepts/admins.mdx#sessions).
+- The [share pages](../setup/backend/07-media.md#style-the-share-pages) use the colors of the WeKoDe design system by default and show their texts in Ukrainian, if the browser uses Ukrainian. The default `styling.json` contains the new colors and the Ukrainian title `uk`. An own `styling.json` keeps working unchanged.
 
 ## Admin app
 
 ### New features
 
+- **Settings → Appearance** sets the mode (System, Light, Dark), the colors (Default, system colors or one of twelve palettes) and the language (system, German, English, Russian or Ukrainian with flags). The app uses the colors of the WeKoDe design system by default. See [Appearance and language](../concepts/appearance.mdx).
+- The app is available in Ukrainian.
+- Animations and QR codes use the colors of the chosen palette. QR codes stay dark on light in the dark mode, so they can be scanned.
+- The navigation marks the selected page with a filled icon. Chips, text fields (now outlined) and dialogs use the color roles of the design system.
 - **Settings → Storage** shows the usage of the storage of the records and of the server and database as bars. If a storage reaches the threshold set in **Warn from** (90 % by default), every list shows a notice to extend it. Needs Media 4.1.0, older servers show no storage section. See [Storage usage](../setup/backend/operations.md#storage-usage).
 - On Windows, the update installs the new version and starts it again, see [Install](../customize/administration-app.md#3-install). Before, the installer was downloaded to a folder only the app could see, so Explorer opened another folder.
 - **Allow listening in the browser** for share links and in the link settings for clients, on by default. Defaults saved with **Use as default and do not ask again** in an older version keep listening off. See [Download links](../concepts/sharing.mdx#download-links).
@@ -58,15 +65,25 @@ sidebar_position: 0
 
 ### Bug fixes
 
+- Logging in again no longer shows the error `setState() or markNeedsBuild() called during build` for the storage usage.
+- The texts **Bitrate** and **Bitrates** are shown in Russian. Before, they were shown in German.
 - The dialogs to choose folders, files and covers no longer freeze the app on Windows and stay in front of the app. The app uses `file_selector` instead of `file_picker`. The dialogs show the title of the operating system.
 - Records are uploaded, even if another page of the app was opened while the folder or file dialog was open.
 - Lists and selection dialogs show a scrollbar again. Dragging it loads the items at the target instead of freezing the app. Rows have a fixed height, so the list no longer jumps while items are loaded, and every album or day header is shown once above its first record.
 - Moving the mouse across the icons of a row in **Sync → Audit** no longer breaks the accessibility tree on Windows. Before, the log showed `Failed to update ui::AXTree` on every following navigation and screen readers stopped receiving updates.
 
+### Breaking changes
+
+- The `customize` script no longer replaces the colors. `lib_color_schemes.g.dart` in `config` is ignored, users choose the colors in the app. See [Fork and release](../customize/fork-and-release.md#customize).
+
 ## Mobile app
 
 ### New features
 
+- **Settings → Appearance** sets the mode (System, Light, Dark), the colors (Default, system colors or one of twelve palettes) and the language (system, German, English, Russian or Ukrainian with flags). The app uses the colors of the WeKoDe design system by default. See [Appearance and language](../concepts/appearance.mdx).
+- The app is available in Ukrainian.
+- Animations use the colors of the chosen palette.
+- The navigation bar shows icons only and marks the selected page with an indicator and a filled icon, so it is visible with black and white system colors too. The playing record is marked in the colors of the share pages. The player, the filter chips and the text fields (now outlined) use the color roles of the design system.
 - **Allow listening in the browser** for share links, on by default, if users choose the link settings themselves. See [Download links](../concepts/sharing.mdx#download-links).
 - Lists and selection dialogs have a scrollbar, that can be dragged to jump through long lists. The items at the target are loaded, while the list shows placeholders.
 - **Back up favorites on server** stores the offline playlists on the server, on by default. Changes made offline are sent later, an interrupted upload continues with the last confirmed block. Turning it off deletes the copy on the server. Playlists transferred by the admin are downloaded on request. Needs Media 4.1.0, with older servers the playlists stay on the device only. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
@@ -89,6 +106,10 @@ sidebar_position: 0
 - The iOS app is built with the Swift Package Manager only. The CocoaPods integration (`Podfile`, Pods references in the Xcode project) is removed, which shortens the build.
 - The [iOS workflow](../customize/ios.md#workflow) builds on the `xcode-27` runner with the iOS 27 SDK. From April 2027 App Store Connect accepts only apps built with this SDK or later (`ITMS-90725`).
 
+### Breaking changes
+
+- The `customize` script no longer replaces the colors. `lib_color_schemes.g.dart` in `config` is ignored, users choose the colors in the app. See [Fork and release](../customize/fork-and-release.md#customize).
+
 ## Upgrade from 4.0.2
 
 1. If you serve a privacy policy or legal information, copy the new [`default.conf.template`](https://github.com/we-kode/mml.deployment/blob/develop/reverse-proxy/default.conf.template) and `docker-compose.yml`. Remove own `location` blocks for these paths from the old template.
@@ -100,7 +121,9 @@ sudo docker compose up -d wekode.mml.reverseproxy
 ```
 
 4. If you build a customized iOS app, change `runs-on: macos-15` of the `build-ios` job to `runs-on: xcode-27` and add the step that shows the Xcode and iOS SDK version. See [iOS workflow](../customize/ios.md#workflow). Remove an own `ios/Podfile`, if your fork still has one.
-5. Recommended: copy the new `docker-compose.yml` to use the healthchecks of the database and the message bus and to keep the data of the message bus. Without them the services still recover, but restart until the database and the message bus are ready. The data of the old anonymous volume is not moved to the new volume. The user from `rabbitmq.conf` is created again on start, users added by hand must be added again. Before you recreate the services, make sure that the queue `mml.media.queue` is empty.
+5. If you build customized apps, delete `lib_color_schemes.g.dart` from `config` and add `appTitle_uk` to `app.cfg`, see [Fork and release](../customize/fork-and-release.md#customize). Your apps use the WeKoDe colors afterwards.
+6. If you use an own `styling.json` for the share pages, you can take over the new WeKoDe colors and the title `uk` from the [default file](https://github.com/we-kode/mml.deployment/blob/develop/media/styling.json).
+7. Recommended: copy the new `docker-compose.yml` to use the healthchecks of the database and the message bus and to keep the data of the message bus. Without them the services still recover, but restart until the database and the message bus are ready. The data of the old anonymous volume is not moved to the new volume. The user from `rabbitmq.conf` is created again on start, users added by hand must be added again. Before you recreate the services, make sure that the queue `mml.media.queue` is empty.
 
 ```bash
 sudo docker compose exec wekode.mml.mbus rabbitmqctl list_queues name messages

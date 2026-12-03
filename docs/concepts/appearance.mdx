@@ -1,0 +1,41 @@
+---
+sidebar_position: 9
+---
+
+# Appearance and language
+
+The mobile app and the admin app use the colors of the WeKoDe design system by default: anthracite surfaces with a technical blue. Every user chooses the appearance and the language in the settings of the app under **Appearance**. The choice is stored on the device and applies immediately.
+
+## Mode
+
+The mode is chosen with three buttons with icons, their tooltips name the mode:
+
+- **System** (default): light or dark like the operating system.
+- **Light** or **Dark**: always the chosen mode.
+
+## Colors
+
+- **Default**: the colors of the WeKoDe design system.
+- **System colors**: the colors of the operating system, e.g. Material You on Android 12 and newer or the accent color on Windows, macOS and Linux. The entry is only shown, if the operating system provides colors. iOS provides none.
+- **Ocean**, **Forest**, **Violet**, **Coral**, **Amber**, **Rose**, **Sky**, **Indigo**, **Olive**, **Sun**, **Graphite** and **Cocoa**: twelve palettes generated from one accent color each.
+
+The field shows the color of the chosen palette.
+
+Every palette exists in a light and a dark variant, so the mode applies to it as well. Lists, chips, the player, forms with outlined text fields, dialogs and cards use the color roles of the design system. The animations, e.g. of the key generation, of success and of errors, use the colors of the chosen palette too. The QR codes of the admin app are always shown with dark modules on a light background in the colors of the palette, so they can be scanned in the dark mode as well.
+
+## Language
+
+- **System language** (default): the language of the operating system, if the app supports it, otherwise German.
+- 🇩🇪 Deutsch, 🇬🇧 English, 🇷🇺 Русский and 🇺🇦 Українська.
+
+The field and the list show the flag and the name of the language.
+
+Windows shows the country code instead of the flag in the admin app, because it has no flag emojis. The chosen language is also sent to the server, so messages of the server use it as well.
+
+## Share pages
+
+The public pages of [share links](./sharing.mdx) use the WeKoDe colors in light and dark mode and the language of the browser. The administrator can change their title and colors in [`styling.json`](../setup/backend/07-media.md#style-the-share-pages).
+
+## Forks
+
+Forks cannot replace the colors of the apps anymore. They set the title per language in `app.cfg`, including `appTitle_uk`, see [Fork and release](../customize/fork-and-release.md).
