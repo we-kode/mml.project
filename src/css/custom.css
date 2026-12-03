@@ -22,9 +22,12 @@
   --wkd-sys-color-surface: #f8f9fc;
   --wkd-sys-color-on-surface: #191c20;
   --wkd-sys-color-on-surface-variant: #43474e;
+  --wkd-sys-color-surface-container-lowest: #ffffff;
   --wkd-sys-color-surface-container-low: #f2f3f9;
   --wkd-sys-color-surface-container: #eceef4;
   --wkd-sys-color-surface-container-high: #e6e8ee;
+  --wkd-sys-color-surface-container-highest: #e1e2e8;
+  --wkd-sys-color-outline: #686c74;
   --wkd-sys-color-outline-variant: #c3c6cf;
   --wkd-sys-color-error: #93000a;
   --wkd-sys-color-on-error: #ffffff;
@@ -38,6 +41,11 @@
   --wkd-sys-color-on-warning: #ffffff;
   --wkd-sys-color-warning-container: #ffdf9e;
   --wkd-sys-color-on-warning-container: #261a00;
+  --wkd-sys-color-inverse-surface: #2e3036;
+  --wkd-sys-color-inverse-on-surface: #eff0f7;
+  --wkd-sys-elevation-level1: 0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.3), 0 0.0625rem 0.1875rem 0.0625rem rgba(0, 0, 0, 0.15);
+  --wkd-sys-elevation-level2: 0 0.0625rem 0.125rem 0 rgba(0, 0, 0, 0.3), 0 0.125rem 0.375rem 0.125rem rgba(0, 0, 0, 0.15);
+  --wkd-sys-elevation-level3: 0 0.0625rem 0.1875rem 0 rgba(0, 0, 0, 0.3), 0 0.25rem 0.5rem 0.1875rem rgba(0, 0, 0, 0.15);
 }
 
 [data-theme='dark'] {
@@ -56,9 +64,12 @@
   --wkd-sys-color-surface: #111318;
   --wkd-sys-color-on-surface: #e1e2e8;
   --wkd-sys-color-on-surface-variant: #c3c6cf;
+  --wkd-sys-color-surface-container-lowest: #0c0e13;
   --wkd-sys-color-surface-container-low: #191c20;
   --wkd-sys-color-surface-container: #1d2024;
   --wkd-sys-color-surface-container-high: #282a2f;
+  --wkd-sys-color-surface-container-highest: #33353a;
+  --wkd-sys-color-outline: #8d9199;
   --wkd-sys-color-outline-variant: #43474e;
   --wkd-sys-color-error: #ffb4ab;
   --wkd-sys-color-on-error: #690005;
@@ -72,12 +83,23 @@
   --wkd-sys-color-on-warning: #402d00;
   --wkd-sys-color-warning-container: #5c4300;
   --wkd-sys-color-on-warning-container: #ffdf9e;
+  --wkd-sys-color-inverse-surface: #e1e2e8;
+  --wkd-sys-color-inverse-on-surface: #2e3036;
+  --wkd-sys-elevation-level1: none;
+  --wkd-sys-elevation-level2: none;
+  --wkd-sys-elevation-level3: none;
 }
 
 :root {
+  --wkd-sys-shape-corner-extra-small: 0.25rem;
+  --wkd-sys-shape-corner-small: 0.5rem;
+  --wkd-sys-shape-corner-medium: 0.75rem;
+  --wkd-sys-shape-corner-full: 999rem;
   --wkd-sys-state-hover-state-layer-opacity: 0.08;
   --wkd-sys-state-pressed-state-layer-opacity: 0.1;
   --wkd-sys-state-dragged-state-layer-opacity: 0.16;
+  --wkd-font-brand: 'Roboto Variable', Roboto, 'Roboto Flex', system-ui, sans-serif;
+  --wkd-font-mono: 'Roboto Mono Variable', 'Roboto Mono', ui-monospace, monospace;
 }
 
 /* Infima sets its dark defaults on html[data-theme='dark'], so this selector needs the same specificity. */
@@ -116,13 +138,42 @@ html[data-theme='dark'] {
   --ifm-color-danger-darker: color-mix(in srgb, var(--wkd-sys-color-on-error) var(--wkd-pressed), var(--wkd-sys-color-error));
   --ifm-color-danger-contrast-background: var(--wkd-sys-color-error-container);
   --ifm-color-danger-contrast-foreground: var(--wkd-sys-color-on-error-container);
+
+  /* Infima's gray scale, used for borders, breadcrumbs, pagination and tables. */
+  --ifm-color-emphasis-0: var(--wkd-sys-color-surface);
+  --ifm-color-emphasis-100: var(--wkd-sys-color-surface-container-low);
+  --ifm-color-emphasis-200: var(--wkd-sys-color-surface-container-high);
+  --ifm-color-emphasis-300: var(--wkd-sys-color-outline-variant);
+  --ifm-color-emphasis-400: var(--wkd-sys-color-outline);
+  --ifm-color-emphasis-500: var(--wkd-sys-color-outline);
+  --ifm-color-emphasis-600: var(--wkd-sys-color-on-surface-variant);
+  --ifm-color-emphasis-700: var(--wkd-sys-color-on-surface-variant);
+  --ifm-color-emphasis-800: var(--wkd-sys-color-on-surface);
+  --ifm-color-emphasis-900: var(--wkd-sys-color-on-surface);
+  --ifm-color-emphasis-1000: var(--wkd-sys-color-on-surface);
+  --ifm-color-content: var(--wkd-sys-color-on-surface);
+  --ifm-color-content-secondary: var(--wkd-sys-color-on-surface-variant);
+  --ifm-hover-overlay: color-mix(in srgb, var(--wkd-sys-color-on-surface) var(--wkd-hover), transparent);
+
   --ifm-background-color: var(--wkd-sys-color-surface);
   --ifm-background-surface-color: var(--wkd-sys-color-surface-container-low);
   --ifm-navbar-background-color: var(--wkd-sys-color-surface-container-low);
+  --ifm-navbar-shadow: none;
   --ifm-footer-background-color: var(--wkd-sys-color-surface-container);
   --ifm-font-color-base: var(--wkd-sys-color-on-surface);
   --ifm-font-color-secondary: var(--wkd-sys-color-on-surface-variant);
   --ifm-toc-border-color: var(--wkd-sys-color-outline-variant);
+  --ifm-menu-color: var(--wkd-sys-color-on-surface-variant);
+  --ifm-menu-color-active: var(--wkd-sys-color-on-secondary-container);
+  --ifm-menu-color-background-active: var(--wkd-sys-color-secondary-container);
+  --ifm-menu-color-background-hover: var(--ifm-hover-overlay);
+  --ifm-table-stripe-background: var(--wkd-sys-color-surface-container-low);
+  --ifm-scrollbar-track-background-color: var(--wkd-sys-color-surface-container);
+  --ifm-scrollbar-thumb-background-color: var(--wkd-sys-color-outline);
+  --ifm-scrollbar-thumb-hover-background-color: var(--wkd-sys-color-on-surface-variant);
+  --docusaurus-collapse-button-bg: transparent;
+  --docusaurus-collapse-button-bg-hover: var(--ifm-hover-overlay);
+
   --ifm-code-background: var(--wkd-sys-color-surface-container-high);
   --ifm-code-font-size: 95%;
   --docusaurus-highlighted-code-line-bg: color-mix(
@@ -130,6 +181,63 @@ html[data-theme='dark'] {
     var(--wkd-sys-color-primary) calc(var(--wkd-sys-state-dragged-state-layer-opacity) * 100%),
     transparent
   );
+
+  --ifm-global-radius: var(--wkd-sys-shape-corner-medium);
+  --ifm-code-border-radius: var(--wkd-sys-shape-corner-small);
+  --ifm-button-border-radius: var(--wkd-sys-shape-corner-full);
+  --ifm-card-border-radius: var(--wkd-sys-shape-corner-medium);
+  --ifm-global-shadow-lw: var(--wkd-sys-elevation-level1);
+  --ifm-global-shadow-md: var(--wkd-sys-elevation-level2);
+  --ifm-global-shadow-tl: var(--wkd-sys-elevation-level3);
+
+  --ifm-font-family-base: var(--wkd-font-brand);
+  --ifm-heading-font-family: var(--wkd-font-brand);
+  --ifm-font-family-monospace: var(--wkd-font-mono);
+  --ifm-line-height-base: 1.5;
+  --ifm-heading-font-weight: 400;
+  --ifm-h1-font-size: clamp(1.625rem, 1.5179rem + 0.5357vw, 2rem);
+  --ifm-h2-font-size: 1.5rem;
+  --ifm-h3-font-size: 1.375rem;
+  --ifm-h4-font-size: 1rem;
+  --ifm-link-decoration: underline;
+}
+
+/* Body text uses the body-large letter spacing; headings and code keep their own. */
+body {
+  letter-spacing: 0.0312em;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+code,
+pre {
+  letter-spacing: 0;
+}
+
+h4 {
+  font-weight: 500;
+}
+
+code {
+  border-color: var(--wkd-sys-color-outline-variant);
+}
+
+:focus-visible {
+  outline: 0.125rem solid var(--wkd-sys-color-primary);
+  outline-offset: 0.125rem;
+}
+
+.navbar__link,
+.menu__link,
+.pagination-nav__link,
+.breadcrumbs__link,
+.table-of-contents__link,
+.footer__link-item {
+  text-decoration: none;
 }
 
 .center {
@@ -138,22 +246,130 @@ html[data-theme='dark'] {
   margin-right: auto;
 }
 
-.header-github-link:hover,
-.header-github-issues:hover,
-.header-github-board:hover,
-.header-github-demo:hover {
-  opacity: 0.6;
+/* Inline code inside admonitions sits on a tonal layer of the admonition's text color. */
+.alert {
+  --ifm-code-background: color-mix(in srgb, var(--ifm-alert-foreground-color) var(--wkd-pressed), transparent);
 }
 
-.header-github-link:before,
-.header-github-issues:before,
-.header-github-board:before,
-.header-github-demo:before {
+.theme-admonition [class*='admonitionHeading'] {
+  font-weight: 500;
+  text-transform: none;
+}
+
+/* Admonition icons are filled Material Symbols Rounded, tinted with the admonition's text color. */
+.theme-admonition [class*='admonitionIcon'] svg {
+  display: none;
+}
+
+.theme-admonition [class*='admonitionIcon']::before {
   content: '';
+  display: inline-block;
   width: 1.5rem;
   height: 1.5rem;
+  vertical-align: middle;
+  background-color: var(--ifm-alert-foreground-color);
+  mask: var(--wkd-admonition-icon) no-repeat center / contain;
+}
+
+.theme-admonition-note {
+  --wkd-admonition-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22m560-200 200-200H600q-17 0-28.5 11.5T560-360v160Zm-360 80q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v367q0 16-6 30.5T817-337L623-143q-11 11-25.5 17t-30.5 6H200Zm120-280h120q17 0 28.5-11.5T480-440q0-17-11.5-28.5T440-480H320q-17 0-28.5 11.5T280-440q0 17 11.5 28.5T320-400Zm0-160h320q17 0 28.5-11.5T680-600q0-17-11.5-28.5T640-640H320q-17 0-28.5 11.5T280-600q0 17 11.5 28.5T320-560Z%22/%3E%3C/svg%3E");
+}
+
+.theme-admonition-tip {
+  --wkd-admonition-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22M423.5-103.5Q400-127 400-160h160q0 33-23.5 56.5T480-80q-33 0-56.5-23.5ZM360-200q-17 0-28.5-11.5T320-240q0-17 11.5-28.5T360-280h240q17 0 28.5 11.5T640-240q0 17-11.5 28.5T600-200H360Zm-30-120q-69-41-109.5-110T180-580q0-125 87.5-212.5T480-880q125 0 212.5 87.5T780-580q0 81-40.5 150T630-320H330Z%22/%3E%3C/svg%3E");
+}
+
+.theme-admonition-info {
+  --wkd-admonition-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22M508.5-291.5Q520-303 520-320v-160q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480v160q0 17 11.5 28.5T480-280q17 0 28.5-11.5Zm0-320Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z%22/%3E%3C/svg%3E");
+}
+
+.theme-admonition-caution {
+  --wkd-admonition-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22M109-120q-11 0-20-5.5T75-140q-5-9-5.5-19.5T75-180l370-640q6-10 15.5-15t19.5-5q10 0 19.5 5t15.5 15l370 640q6 10 5.5 20.5T885-140q-5 9-14 14.5t-20 5.5H109Zm399.5-131.5Q520-263 520-280t-11.5-28.5Q497-320 480-320t-28.5 11.5Q440-297 440-280t11.5 28.5Q463-240 480-240t28.5-11.5Zm0-120Q520-383 520-400v-120q0-17-11.5-28.5T480-560q-17 0-28.5 11.5T440-520v120q0 17 11.5 28.5T480-360q17 0 28.5-11.5Z%22/%3E%3C/svg%3E");
+}
+
+.theme-admonition-danger {
+  --wkd-admonition-icon: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22M508.5-291.5Q520-303 520-320t-11.5-28.5Q497-360 480-360t-28.5 11.5Q440-337 440-320t11.5 28.5Q463-280 480-280t28.5-11.5Zm0-160Q520-463 520-480v-160q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640v160q0 17 11.5 28.5T480-440q17 0 28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Z%22/%3E%3C/svg%3E");
+}
+
+/* Navbar icon buttons: 2.5rem circle with a 3rem touch target, hover state layer and a tooltip. */
+:is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo) {
+  position: relative;
   display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0.25rem;
+  padding: 0;
+  border-radius: var(--wkd-sys-shape-corner-full);
+}
+
+:is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo):hover {
+  background-color: color-mix(in srgb, var(--wkd-sys-color-on-surface-variant) var(--wkd-hover), transparent);
+}
+
+:is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo):active {
+  background-color: color-mix(in srgb, var(--wkd-sys-color-on-surface-variant) var(--wkd-pressed), transparent);
+}
+
+:is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo)::before {
+  content: '';
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
   background-color: var(--wkd-sys-color-on-surface-variant);
+}
+
+:is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo)::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--wkd-sys-shape-corner-extra-small);
+  background-color: var(--wkd-sys-color-inverse-surface);
+  color: var(--wkd-sys-color-inverse-on-surface);
+  font-size: 0.75rem;
+  line-height: 1.3333;
+  letter-spacing: 0.0333em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+:is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo):is(:hover, :focus-visible)::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo)::after {
+    transition: none;
+  }
+}
+
+/* In the mobile sidebar the label is shown next to the icon instead of a tooltip. */
+.navbar-sidebar :is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo) {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: auto;
+  height: auto;
+  min-height: 3rem;
+  margin: 0;
+  padding: 0 var(--ifm-menu-link-padding-horizontal);
+  border-radius: var(--ifm-global-radius);
+}
+
+.navbar-sidebar :is(.header-github-link, .header-github-issues, .header-github-board, .header-github-demo)::after {
+  position: static;
+  transform: none;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: 1;
 }
 
 .header-github-link:before {
@@ -162,16 +378,58 @@ html[data-theme='dark'] {
 }
 
 .header-github-issues:before {
-  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3Adc%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Felements%2F1.1%2F%22%20xmlns%3Acc%3D%22http%3A%2F%2Fcreativecommons.org%2Fns%23%22%20xmlns%3Ardf%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2F02%2F22-rdf-syntax-ns%23%22%20xmlns%3Asvg%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xmlns%3Asodipodi%3D%22http%3A%2F%2Fsodipodi.sourceforge.net%2FDTD%2Fsodipodi-0.dtd%22%20xmlns%3Ainkscape%3D%22http%3A%2F%2Fwww.inkscape.org%2Fnamespaces%2Finkscape%22%20viewBox%3D%220%200%20256%20256%22%20version%3D%221.1%22%20id%3D%22svg8%22%20inkscape%3Aversion%3D%220.92.3%20%282405546%2C%202018-03-11%29%22%20sodipodi%3Adocname%3D%22gala-single.svg%22%20inkscape%3Aexport-xdpi%3D%2296%22%20inkscape%3Aexport-ydpi%3D%2296%22%20fill%3D%22%23000000%22%3E%3Cg%20id%3D%22SVGRepo_bgCarrier%22%20stroke-width%3D%220%22%3E%3C%2Fg%3E%3Cg%20id%3D%22SVGRepo_tracerCarrier%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3C%2Fg%3E%3Cg%20id%3D%22SVGRepo_iconCarrier%22%3E%20%3Ctitle%20id%3D%22title851%22%3EGala%20icon%20set%3C%2Ftitle%3E%20%3Cdefs%20id%3D%22defs2%22%3E%3C%2Fdefs%3E%20%3Csodipodi%3Anamedview%20id%3D%22base%22%20pagecolor%3D%22%23ffffff%22%20bordercolor%3D%22%23666666%22%20borderopacity%3D%221.0%22%20inkscape%3Apageopacity%3D%220.0%22%20inkscape%3Apageshadow%3D%222%22%20inkscape%3Azoom%3D%221.4%22%20inkscape%3Acx%3D%22-146.72151%22%20inkscape%3Acy%3D%22100.48381%22%20inkscape%3Adocument-units%3D%22px%22%20inkscape%3Acurrent-layer%3D%22layer1%22%20inkscape%3Adocument-rotation%3D%220%22%20showgrid%3D%22true%22%20units%3D%22px%22%20inkscape%3Apagecheckerboard%3D%22true%22%20inkscape%3Ashowpageshadow%3D%22false%22%20inkscape%3Awindow-width%3D%221854%22%20inkscape%3Awindow-height%3D%221016%22%20inkscape%3Awindow-x%3D%2266%22%20inkscape%3Awindow-y%3D%2227%22%20inkscape%3Awindow-maximized%3D%221%22%20inkscape%3Asnap-page%3D%22true%22%20inkscape%3Asnap-text-baseline%3D%22true%22%20inkscape%3Asnap-center%3D%22true%22%20inkscape%3Asnap-others%3D%22true%22%20inkscape%3Asnap-object-midpoints%3D%22true%22%20inkscape%3Asnap-midpoints%3D%22true%22%20inkscape%3Asnap-smooth-nodes%3D%22true%22%20inkscape%3Asnap-intersection-paths%3D%22true%22%20inkscape%3Aobject-paths%3D%22true%22%20inkscape%3Asnap-bbox%3D%22true%22%20inkscape%3Abbox-paths%3D%22true%22%20inkscape%3Abbox-nodes%3D%22true%22%20inkscape%3Asnap-bbox-midpoints%3D%22true%22%20inkscape%3Asnap-bbox-edge-midpoints%3D%22true%22%20showguides%3D%22true%22%20inkscape%3Aguide-bbox%3D%22true%22%20scale-x%3D%220.16458%22%20inkscape%3Asnap-nodes%3D%22true%22%3E%20%3Cinkscape%3Agrid%20type%3D%22xygrid%22%20id%3D%22grid986%22%20dotted%3D%22false%22%20empspacing%3D%2216%22%3E%3C%2Finkscape%3Agrid%3E%20%3Csodipodi%3Aguide%20position%3D%220%2C128%22%20orientation%3D%220%2C1%22%20id%3D%22guide818%22%20inkscape%3Alocked%3D%22false%22%3E%3C%2Fsodipodi%3Aguide%3E%20%3Csodipodi%3Aguide%20position%3D%22128%2C128%22%20orientation%3D%221%2C0%22%20id%3D%22guide820%22%20inkscape%3Alocked%3D%22false%22%3E%3C%2Fsodipodi%3Aguide%3E%20%3C%2Fsodipodi%3Anamedview%3E%20%3Cmetadata%20id%3D%22metadata5%22%3E%20%3Crdf%3Ardf%3E%20%3Ccc%3Awork%20rdf%3Aabout%3D%22%22%3E%20%3Cdc%3Aformat%3Eimage%2Fsvg%2Bxml%3C%2Fdc%3Aformat%3E%20%3Cdc%3Atype%20rdf%3Aresource%3D%22http%3A%2F%2Fpurl.org%2Fdc%2Fdcmitype%2FStillImage%22%3E%3C%2Fdc%3Atype%3E%20%3Cdc%3Atitle%3EGala%20icon%20set%3C%2Fdc%3Atitle%3E%20%3Cdc%3Asource%3Ehttps%3A%2F%2Fgithub.com%2Fsisyphusion%2Fgala-icons%3C%2Fdc%3Asource%3E%20%3Cdc%3Asubject%3E%20%3Crdf%3Abag%3E%3C%2Frdf%3Abag%3E%20%3C%2Fdc%3Asubject%3E%20%3Cdc%3Acreator%3E%20%3Ccc%3Aagent%3E%20%3Cdc%3Atitle%3EJake%20Wells%3C%2Fdc%3Atitle%3E%20%3C%2Fcc%3Aagent%3E%20%3C%2Fdc%3Acreator%3E%20%3Cdc%3Acontributor%3E%20%3Ccc%3Aagent%3E%20%3Cdc%3Atitle%3E%3C%2Fdc%3Atitle%3E%20%3C%2Fcc%3Aagent%3E%20%3C%2Fdc%3Acontributor%3E%20%3C%2Fcc%3Awork%3E%20%3C%2Frdf%3Ardf%3E%20%3C%2Fmetadata%3E%20%3Cg%20inkscape%3Alabel%3D%22icon%22%20inkscape%3Agroupmode%3D%22layer%22%20id%3D%22layer1%22%3E%20%3Ccircle%20style%3D%22fill%3Anone%3Bstroke%3A%23000000%3Bstroke-width%3A16%3Bstroke-linecap%3Around%3Bstroke-linejoin%3Around%3Bstroke-miterlimit%3A4%3Bstroke-dasharray%3Anone%3Bstroke-opacity%3A1%22%20id%3D%22path822%22%20cx%3D%22128%22%20cy%3D%22128%22%20r%3D%2240%22%3E%3C%2Fcircle%3E%20%3Ccircle%20style%3D%22fill%3Anone%3Bstroke%3A%23000000%3Bstroke-width%3A16%3Bstroke-linecap%3Around%3Bstroke-linejoin%3Around%3Bstroke-miterlimit%3A4%3Bstroke-dasharray%3Anone%3Bstroke-opacity%3A1%22%20id%3D%22path823%22%20cx%3D%22128%22%20cy%3D%22128%22%20r%3D%22112%22%3E%3C%2Fcircle%3E%20%3C%2Fg%3E%20%3C%2Fg%3E%3C%2Fsvg%3E")
+  mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22M565-395q35-35 35-85t-35-85q-35-35-85-35t-85 35q-35 35-35 85t35 85q35 35 85 35t85-35ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z%22/%3E%3C/svg%3E")
     no-repeat center / contain;
 }
 
 .header-github-board:before {
-  mask: url("data:image/svg+xml,%3Csvg%20fill%3D%22%23000000%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2052%2052%22%20enable-background%3D%22new%200%200%2052%2052%22%20xml%3Aspace%3D%22preserve%22%3E%3Cg%20id%3D%22SVGRepo_bgCarrier%22%20stroke-width%3D%220%22%3E%3C%2Fg%3E%3Cg%20id%3D%22SVGRepo_tracerCarrier%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3C%2Fg%3E%3Cg%20id%3D%22SVGRepo_iconCarrier%22%3E%20%3Cpath%20d%3D%22M32%2C17.5c0-0.8-0.7-1.5-1.5-1.5h-9c-0.8%2C0-1.5%2C0.7-1.5%2C1.5v27c0%2C0.8%2C0.7%2C1.5%2C1.5%2C1.5h9%20c0.8%2C0%2C1.5-0.7%2C1.5-1.5V17.5z%22%3E%3C%2Fpath%3E%20%3Cpath%20d%3D%22M14%2C17.5c0-0.8-0.7-1.5-1.5-1.5h-9C2.7%2C16%2C2%2C16.7%2C2%2C17.5v31C2%2C49.3%2C2.7%2C50%2C3.5%2C50h9c0.8%2C0%2C1.5-0.7%2C1.5-1.5%20V17.5z%22%3E%3C%2Fpath%3E%20%3Cpath%20d%3D%22M50%2C17.5c0-0.8-0.7-1.5-1.5-1.5h-9c-0.8%2C0-1.5%2C0.7-1.5%2C1.5v23c0%2C0.8%2C0.7%2C1.5%2C1.5%2C1.5h9%20c0.8%2C0%2C1.5-0.7%2C1.5-1.5V17.5z%22%3E%3C%2Fpath%3E%20%3Cpath%20d%3D%22M50%2C3.5C50%2C2.7%2C49.3%2C2%2C48.5%2C2h-45C2.7%2C2%2C2%2C2.7%2C2%2C3.5v5C2%2C9.3%2C2.7%2C10%2C3.5%2C10h45c0.8%2C0%2C1.5-0.7%2C1.5-1.5V3.5z%22%3E%3C%2Fpath%3E%20%3C%2Fg%3E%3C%2Fsvg%3E")
+  mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Zm91.5 91.5Q280-657 280-640v320q0 17 11.5 28.5T320-280q17 0 28.5-11.5T360-320v-320q0-17-11.5-28.5T320-680q-17 0-28.5 11.5Zm320 0Q600-657 600-640v240q0 17 11.5 28.5T640-360q17 0 28.5-11.5T680-400v-240q0-17-11.5-28.5T640-680q-17 0-28.5 11.5Zm-160 0Q440-657 440-640v120q0 17 11.5 28.5T480-480q17 0 28.5-11.5T520-520v-120q0-17-11.5-28.5T480-680q-17 0-28.5 11.5Z%22/%3E%3C/svg%3E")
     no-repeat center / contain;
 }
 
 .header-github-demo:before {
-  mask: url("data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%20512%20512%22%20version%3D%221.1%22%20xml%3Aspace%3D%22preserve%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20xmlns%3Axlink%3D%22http%3A%2F%2Fwww.w3.org%2F1999%2Fxlink%22%20fill%3D%22%23000000%22%3E%3Cg%20id%3D%22SVGRepo_bgCarrier%22%20stroke-width%3D%220%22%3E%3C%2Fg%3E%3Cg%20id%3D%22SVGRepo_tracerCarrier%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3C%2Fg%3E%3Cg%20id%3D%22SVGRepo_iconCarrier%22%3E%20%3Cstyle%20type%3D%22text%2Fcss%22%3E%20.st0%7Bfill%3A%23000000%3B%7D%20.st1%7Bfill%3Anone%3Bstroke%3A%23000000%3Bstroke-width%3A32%3Bstroke-linecap%3Around%3Bstroke-linejoin%3Around%3Bstroke-miterlimit%3A10%3B%7D%20%3C%2Fstyle%3E%20%3Cg%20id%3D%22Layer_1%22%3E%3C%2Fg%3E%20%3Cg%20id%3D%22Layer_2%22%3E%20%3Cg%3E%20%3Cpath%20class%3D%22st0%22%20d%3D%22M350.45%2C277.5l-164.08%2C94.73c-16.55%2C9.56-37.24-2.39-37.24-21.5V161.27c0-19.11%2C20.69-31.06%2C37.24-21.5%20l164.08%2C94.73C367%2C244.06%2C367%2C267.94%2C350.45%2C277.5z%22%3E%3C%2Fpath%3E%20%3C%2Fg%3E%20%3C%2Fg%3E%20%3C%2Fg%3E%3C%2Fsvg%3E")
+  mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 -960 960 960%22%3E%3Cpath d=%22M320-273v-414q0-17 12-28.5t28-11.5q5 0 10.5 1.5T381-721l326 207q9 6 13.5 15t4.5 19q0 10-4.5 19T707-446L381-239q-5 3-10.5 4.5T360-233q-16 0-28-11.5T320-273Zm80-207Zm0 134 210-134-210-134v268Z%22/%3E%3C/svg%3E")
     no-repeat center / contain;
+}
+
+/* The architecture diagram is drawn with fixed colors; map them to the design system. */
+.arcImage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.arcImage [fill='#ccc'] {
+  fill: var(--wkd-sys-color-surface-container-high);
+}
+
+.arcImage [fill='#fff'],
+.arcImage [fill='#FFF'] {
+  fill: var(--wkd-sys-color-surface-container-lowest);
+}
+
+.arcImage [fill='#005db9'] {
+  fill: var(--wkd-sys-color-primary);
+}
+
+.arcImage [stroke='#005db9'] {
+  stroke: var(--wkd-sys-color-primary);
+}
+
+.arcImage [fill='#a8c8ff'] {
+  fill: var(--wkd-sys-color-primary-container);
+}
+
+.arcImage [fill='#386b00'] {
+  fill: var(--wkd-sys-color-outline);
+}
+
+.arcImage [stroke='#386b00'],
+.arcImage [stroke='#6881b3'],
+.arcImage [stroke='#ccc'] {
+  stroke: var(--wkd-sys-color-outline);
+}
+
+.arcImage foreignObject * {
+  color: var(--wkd-sys-color-on-primary) !important;
 }
