@@ -33,7 +33,7 @@ The mobile app stores the playlists of a client on the server as well, if **Back
 
 ## Move playlists to a new device
 
-When a new device is registered and the admin app shows a similar client, the admin can choose **Assume groups and favorites and delete**. The new client gets the groups and the playlists, which the old client backed up on the server, then the old client is deleted. Playlists with the same name are merged. If the playlists cannot be transferred, the old client is kept and the admin app shows a message.
+When a new device is registered and the admin app shows a similar client, the admin can choose **Assume data and delete**. The new client gets the groups, the playlists and the [settings](./clients#settings-backup), which the old client backed up on the server, then the old client is deleted. Playlists with the same name are merged. If the playlists or settings cannot be transferred, the old client is kept and the admin app shows a message.
 
 The new device receives the playlists on the next start, when it comes back to the foreground or when the playlists are opened. It asks whether the records shall be downloaded **Now** or **Later**. Records are found by their checksum, so records which were uploaded again are found as well. Records which no longer exist or which the client may not access are listed and removed from the playlist. If single records cannot be downloaded, the others are still downloaded. Records which were not downloaded, because the download was cancelled, failed or the server could not be reached anymore, are offered again on the next start.
 

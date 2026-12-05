@@ -61,14 +61,16 @@ The client list of the admin app shows the device icon of online devices in the 
 
 While the mobile app is in the foreground or plays something, it sends a heartbeat to Identity every 30 seconds and at once when the playback starts or stops. A device without heartbeat for 90 seconds is offline. Identity keeps the status in memory only, nothing is stored in the database, and checks every 5 seconds for devices without heartbeat. When the app goes to the background without playing, it ends the status at once.
 
-Users hide their status in the mobile app with **Settings → Share online status**. The setting does not affect the statistics.
+Users hide their status in the mobile app with **Settings → Privacy & data protection → Share online status**. The setting does not affect the statistics.
 
 ## Privacy policy
 
-If the GDPR applies to your instance, e.g. for an association, describe both in the privacy policy, which the mobile app opens in its settings. For example:
+If the GDPR applies to your instance, e.g. for an association, describe them in the privacy policy, which the mobile app opens in its settings. For example:
 
 > **Listening statistics.** When you play a record or livestream from the server, the app sends the record or livestream, the start, the listened time and whether it was played to the end or skipped. The server only adds these values to anonymous counters per day, hour and year, without your device or account. Daily counters are kept for up to 800 days, yearly counters for up to 5 years.
 >
 > **Online status.** While the app is open or plays something, it tells the server every 30 seconds that it is online and whether it is playing something, but not what. The administrators see this status in the list of devices. It is kept only in the memory of the server and expires 90 seconds after the last message. You can turn it off in the settings of the app.
+>
+> **Backup of favorites and settings.** The app stores a copy of your favorites and of the settings categories you choose, e.g. theme, language and list view, on the server, so an administrator can move them to your new device. The administrators cannot see the content. The copy is deleted when you turn the backup off in the settings of the app or when your device is removed.
 
 Adapt the retentions to your settings.
