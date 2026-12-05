@@ -38,6 +38,8 @@ sidebar_position: 0
 - Media counts the plays of streamed records and livestreams as anonymous statistics. New endpoints: `POST /api/v2.0/media/statistics/report` for clients (at most 50 plays, 60 requests per minute) and `GET /api/v2.0/media/statistics/status`, `summary`, `top` (ranked by `plays`, `time` or `skipRate`), `trends`, `discovered`, `genres`, `heatmap`, `timeline` and `unplayed` for admins. Only counters per day, hour and year are stored, never a client id. The new settings `StatisticsEnabled`, `StatisticsRetentionDays` and `StatisticsYears` are saved with the existing settings endpoint. The migration adds the tables `stats_record_daily`, `stats_livestream_daily`, `stats_hourly`, `stats_daily`, `stats_record_yearly`, `stats_livestream_yearly`, `stats_heatmap_yearly` and `stats_month_yearly` and runs automatically on start. See [Statistics](../concepts/statistics.mdx).
 - Identity knows which clients are online. New endpoints of clients: `POST /api/v2.0/identity/client/heartbeat` with `{ "listening": true|false }` and `DELETE /api/v2.0/identity/client/heartbeat`. The client list returns `isOnline` and `isListening` and filters with `online`. Changes are sent at once to admins connected to the socket `/hub/client/status` (`CLIENT_STATUS_CHANGED`). The status is kept in memory only. See [Online status](../concepts/statistics.mdx#online-status).
 
+- Livestreams have source types: internet radio, Icecast or HLS, sound card or virtual sound card of the server, ecg stream channel, WebRTC source (WHEP), OBS, browser or encoder sending with WHIP, camera or encoder pulled with RTSP or SRT, encoder sending with RTMP, SRT or RTSP and broadcast software sending like to Icecast. Credentials of sources are stored encrypted with keys in `Livestreams:KeysPath` and are never returned. The keys are encrypted with the new required secret `LIVESTREAM_KEY_SECRET_FILE`; Media does not start without it. Admins remove or replace stored credentials with `removeSecret`. Credentials in urls, e.g. `https://user:password@host/live?token=…`, are moved into the encrypted credentials. Credentials for sending to a livestream are created once and only their salted hash is stored. `DELETE /api/v2.0/media/livestream/{id}/pushCredentials` removes them. Sources may not point to the server itself or to the other services of the deployment, see [Livestreams](../setup/backend/07-media.md#livestreams). New endpoints of admins: `POST /api/v2.0/media/livestream/{id}/start` and `/stop`, `POST /api/v2.0/media/livestream/{id}/pushCredentials`, `GET /api/v2.0/media/livestream/devices` and `POST /api/v2.0/media/livestream/ecg/channels` with `filter`, `skip` and `take`. The livestream list and `GET /api/v2.0/media/livestream/{id}` return `kind` (`0` audio, `1` video). The migration adds the columns `source`, `protected_secret`, `push_secret_hash`, `enabled`, `kind` and `migrated` to `livestreams`, renames `provider_type` to `source_type`, removes `url` and runs automatically on start. Existing livestreams become internet radio sources, which connect only while somebody listens. Their url is kept without user name, password, query and fragment, so credentials have to be entered again. Admins see these livestreams as migrated.
+
 ### Bug fixes
 
 - **Next** and **Previous** in the player follow the order of the list. Before, records with the same date, e.g. from a date tag without time, were ordered differently in the list and in the player, so the player could skip records or jump to another day. The list also keeps this order across its pages.
@@ -55,6 +57,12 @@ sidebar_position: 0
 
 - Identity creates one session per admin login and stores the description of the device sent with the login (`device_info`, operating system and app version). The logout ends only the session of the current device. Before, it logged the admin out on all devices. A token without a session still ends all sessions on logout. New endpoints of the logged in admin: `GET /api/v1.0/identity/user/sessions`, `DELETE /api/v1.0/identity/user/sessions/{id}` and `POST /api/v1.0/identity/user/sessions/revokeAll`. See [Sessions](../concepts/admins.mdx#sessions).
 - The [share pages](../setup/backend/07-media.md#style-the-share-pages) use the colors of the WeKoDe design system by default and show their texts in Ukrainian, if the browser uses Ukrainian. The default `styling.json` contains the new colors and the Ukrainian title `uk`. An own `styling.json` keeps working unchanged.
+
+### Breaking changes
+
+- `GET /api/v2.0/media/livestream/stream/{id}` is removed. Apps before 4.1.0 show that the livestream is not reachable, when it is played. The list and the details of livestreams keep working.
+- Media requires the secret `LIVESTREAM_KEY_SECRET_FILE` with at least 16 characters and does not start without it, see step 9 of the upgrade.
+- `GET /api/v2.0/media/livestream/{id}` no longer returns `url` and `providerType` to admins. Admin apps before 4.1.0 show an empty url. Saving with an empty url keeps the source, a new url replaces it with an internet radio source.
 
 ## Admin app
 
@@ -144,6 +152,8 @@ sudo docker compose up -d wekode.mml.reverseproxy
 ```bash
 sudo docker compose exec wekode.mml.mbus rabbitmqctl list_queues name messages
 ```
+
+9. Required: create the secret of the livestream credentials, set `LIVESTREAM_KEY_SECRET_FILE` in `.env` and copy the new `docker-compose.yml`, otherwise Media does not start, see [Update .env file](../setup/backend/07-media.md#update-env-file-and-start-service). Back up the secret and the new folder `livestreams` in `MEDIA_SECRETS_PATH`, but separated from the database backup. Livestreams with credentials in their url have to be edited and their credentials entered again. See [Livestreams](../setup/backend/07-media.md#livestreams).
 
 Pull and recreate the services to update Identity and Media.
 

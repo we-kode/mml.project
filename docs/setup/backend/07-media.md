@@ -171,6 +171,32 @@ Remove the `TLS` section or leave `Cert` empty to run the service on http, if TL
 Partners are identified by the `INSTANCE` name in the `.env` file. Every instance needs a unique name consisting of letters, digits, `.`, `_` or `-` with up to 64 characters. Do not change the name after the first start, the Media service refuses to start with another name, see [Instance name](./01-prepare-server.md#instance-name).
 :::
 
+### Livestreams
+
+Credentials of livestream sources, e.g. the password of an Icecast server or the api key of an ecg stream instance, are stored encrypted in the database. The keys for the encryption are stored in `KeysPath` and are themselves encrypted with the secret in `LIVESTREAM_KEY_SECRET_FILE`, see [below](#update-env-file-and-start-service). The secret is required, the service does not start without it. Sources may not point to the server itself or to the other services of the deployment.
+
+```json
+"Livestreams": {
+    "KeysPath": "/secrets/livestreams",
+    "DeniedHosts": [ "localhost", "*.localhost", "wekode.mml.*" ],
+    "AllowedHosts": [],
+    "DenyOwnNetworks": true
+  },
+```
+
+| Setting | Description |
+| --- | --- |
+| `KeysPath` | Folder of the keys, which encrypt the credentials of livestream sources. Must be inside the secrets volume `MEDIA_SECRETS_PATH` configured below. |
+| `DeniedHosts` | Host names sources may not use. `*` matches any part of a name. The default denies the server itself and the services of the deployment. |
+| `AllowedHosts` | Host names sources may only use. Empty allows every host, which is not denied. |
+| `DenyOwnNetworks` | Denies addresses in the networks the Media service is connected to, e.g. the internal Docker network. Addresses in your local network stay allowed. |
+
+Sources may never use loopback, link-local or multicast addresses, whatever is configured.
+
+:::caution Back up the keys
+Back up the folder `KeysPath` together with `MEDIA_SECRETS_PATH` and the file `LIVESTREAM_KEY_SECRET_FILE`, but separated from the database backup. Without the keys or with another secret the stored credentials can not be decrypted: the affected livestreams have to be edited and their credentials entered again.
+:::
+
 ## Style the share pages
 
 The public pages of [share links](../../concepts/sharing.mdx) show the title of your mobile app and use the colors of the WeKoDe design system, which the app uses by default, so they look like the app. The texts of the pages are shown in English, German, Russian or Ukrainian depending on the language of the browser. Title and colors are configured in the file `styling.json`, which is filled with the title of the unchanged app and the WeKoDe colors. You only need it, if you [customized the title of the app](../../customize/fork-and-release.md#customize) or want other colors.
@@ -238,22 +264,28 @@ MEDIA_VERSION=1.2.1
 MEDIA_APPSETTINGS=/home/mml/medialib/media/appsettings.json
 ## Path to the folder on host where to backup the uploaded and indexed records.
 VOL_RECORDS=/home/mml/medialib/media/records
-## The path where the federation keys of the media service are stored.
+## The path where the federation keys and the keys of the livestream credentials of the media service are stored.
 MEDIA_SECRETS_PATH=/home/mml/medialib/media/secrets
 ## Optional. Path and name on host machine where the styling of the share pages is stored.
 #MEDIA_STYLING=/home/mml/medialib/media/styling.json
 ## Optional. Path to the file on host with the secret to encrypt the federation keys stored in MEDIA_SECRETS_PATH.
 #FEDERATION_KEY_SECRET_FILE=/home/mml/medialib/media/federation.secret
+## Required. Path to the file on host with the secret to encrypt the keys of livestream credentials.
+LIVESTREAM_KEY_SECRET_FILE=/home/mml/medialib/media/livestream.secret
 ```
 
 The signing keys of the [federation](../../concepts/federation.mdx) are created automatically in `MEDIA_SECRETS_PATH`. Keep this folder when updating the service, otherwise partners have to load new keys. The folder must be writable by the [docker user](./01-prepare-server.md#create-mml-user); the service cannot create keys otherwise and federation requests fail.
 
 The secret in the file `FEDERATION_KEY_SECRET_FILE` encrypts the stored keys. Create it like the [secrets of the identity service](./02-certificates-and-keys.md#encryption-and-signing), e.g. `openssl rand -base64 32 > media/federation.secret`. `FEDERATION_KEY_SECRET` with the secret itself is still supported, if no file is configured. Keys stored without encryption are encrypted automatically when the secret is set later. If the secret is changed or removed, existing encrypted keys cannot be read anymore and the service reports an error. In this case delete the files in `MEDIA_SECRETS_PATH`: new keys are created and partners load them automatically.
 
+The secret in the file `LIVESTREAM_KEY_SECRET_FILE` encrypts the keys of the [livestream credentials](#livestreams). It needs at least 16 characters, create it with `openssl rand -base64 32 > media/livestream.secret`. It is required: without the file or with a shorter secret the service does not start and logs which setting is missing. Do not change or lose the secret: the stored credentials can not be decrypted anymore and have to be entered again.
+
 Set user rights of the folders to the [docker user](./01-prepare-server.md#create-mml-user) and start the service.
 
 ```bash
 mkdir -p media/secrets
+openssl rand -base64 32 > media/livestream.secret
+chmod 600 media/livestream.secret
 sudo chown -R 1001:1001 media/
 sudo chown -R 1001:1001 media/records
 sudo chown -R 1001:1001 media/secrets
