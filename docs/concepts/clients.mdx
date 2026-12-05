@@ -11,7 +11,7 @@ Clients are devices registered and authorized to listen to **your** [records](./
 
 First of all one client needs to be regsitered by scanning the qr code in the admin app. The [admin](./admins) can assign [groups](./groups) to the client before saving.
 
-If a client with a similar name exists, e.g. the old device of the user, the admin app shows it before saving. **Assume groups and favorites and delete** gives the new client the groups and the backed up [offline playlists](./offline_playlists#move-playlists-to-a-new-device) of the old client and deletes the old client.
+If a client with a similar name exists, e.g. the old device of the user, the admin app shows it before saving. **Assume data and delete** gives the new client the groups, the backed up [offline playlists](./offline_playlists#move-playlists-to-a-new-device) and the backed up [personal settings](#settings-backup) of the old client and deletes the old client.
 
 Information which are collected are the _first name, name and model of device_. Furthermore the admin see the _last activity timestamp_ of one client.
 
@@ -20,6 +20,31 @@ Clients can be managed in the admin app by clicking on one of them. Multiple cli
 The admin app shows whether a client is online and listening right now and filters the online clients with the tag **Online**, see [Online status](./statistics#online-status).
 
 Clients can remove their registration at any time in the settings of the mobile app. On performing this action the client will be removed from server.
+
+## Settings backup
+
+The mobile app stores the personal settings of a client on the server as well, if **Back up settings on server** is on in **Settings → Privacy & data protection**. It is on by default, also after the update of an existing installation. The device stays the source of its settings: the server keeps a copy, which is used to move the settings to a new device. The admin cannot see the settings.
+
+The user chooses which categories are backed up:
+
+| Category | Settings |
+| --- | --- |
+| Display | Theme, colors and language |
+| List view | Elements shown in the list of records and the folder view |
+| Playback & filters | Saved filters, continued playback and the cache duration |
+| Online status & announcements | Share online status and the announcement banner |
+| Download links | Defaults of new download links |
+
+The choice of the categories is backed up as well. Keys, tokens, the server address, the playback position and dismissed announcements are never sent.
+
+- The app sends the settings on start, on resume and shortly after a change, but only if they differ from the copy on the server.
+- Turning a category off removes it from the copy with the next upload. Turning **Back up settings on server** off deletes the copy on the server, the settings on the device are kept. The app applies this switch only after it stayed unchanged for 30 seconds, so switching it on and off quickly causes no requests.
+- When the admin assumes the old client during the registration of a new device, Media copies the settings of the old client to the new client. The new device applies them, including the chosen categories, on its next start or resume. Values the device does not know or support are ignored and keep the value of the device. If the transfer fails, the old client is kept and the admin app shows a message.
+- The server keeps at most 16 KB of settings per client and limits the requests of a client to 30 per minute. Above the limit it answers with `429 Too Many Requests` and `Retry-After`, and the app waits.
+- When a client is deleted, Media deletes its settings.
+- Servers without the backup answer with `404`. The app keeps the settings on the device only and the admin app transfers only groups and playlists. The demo backend [mml.demo](https://github.com/we-kode/mml.demo) accepts backups without storing them, so the app always finds an empty copy there.
+
+The section **Privacy & data protection** of the app settings also contains **Share online status**, **Back up favorites on server** and the privacy policy.
 
 <ThemedImage
   alt="Clients"
