@@ -48,6 +48,8 @@ sidebar_position: 0
 - Identity stores the events for groups and clients together with the change in the database and sends them afterwards. Events created while RabbitMQ is not available are sent, when it is available again. The migration adds the table `outbox_message` and runs automatically on start.
 - The Identity CLI no longer connects to RabbitMQ. Changes made with the CLI are sent by the identity service.
 - Streaming a livestream, which is deleted at the same time, answers with 403 instead of an internal server error.
+- `GET /api/v2.0/media/livestream/{id}` returns only `recordId` and `title` to clients and answers with `403`, if the livestream is not in one of the groups of the client. Before, every client received the internal address of the livestream source, which can contain credentials. Admins still receive all settings.
+- Media no longer returns the names of groups to clients. `groups` is empty for clients in the livestream list and in `list`, `{id}` and `check` of `/api/v2.0/media/record`. Admins still receive the groups. The apps do not use the groups of records and livestreams, so older apps keep working.
 
 ### Changes
 
