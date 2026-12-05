@@ -217,6 +217,46 @@ The media server MediaMTX (service `wekode.mml.mediamtx`) delivers the livestrea
 | `ReconcileIntervalSeconds` | Seconds between two comparisons of the livestreams with the paths of MediaMTX. Changes in the admin app are applied at once. |
 | `MaxSessionHours` | Hours after which a listening session ends at the latest. The apps connect again without a gap. |
 
+Media itself connects sound cards, internet radio, Icecast and HLS sources and transcodes the audio of encoders sending with RTMP or SRT to Opus. These connections are started again automatically after an error. Sources connected on demand are connected as soon as a listener starts and disconnected 30 seconds after the last listener.
+
+#### Sound cards and virtual sound cards
+
+Sound cards of the server are passed into the Media container with a `docker-compose.override.yml` next to the `docker-compose.yml`. Docker Desktop on Windows and macOS can not pass sound cards, use a broadcast software with Icecast or OBS with WHIP there.
+
+```yaml
+services:
+  wekode.mml.media:
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+```
+
+For a virtual sound card of PulseAudio or PipeWire, pass its socket instead and set its address, e.g. for the user with the id 1000:
+
+```yaml
+services:
+  wekode.mml.media:
+    environment:
+      PULSE_SERVER: unix:/run/pulse/native
+    volumes:
+      - /run/user/1000/pulse/native:/run/pulse/native
+```
+
+#### Encoders sending with RTMP or SRT
+
+OBS and other encoders send with WHIP over the reverse proxy without any further port. To receive RTMP or SRT, switch them on in the `.env` file. Encoders send to the path `ingest/{id}` of the livestream with the credentials for sending of the admin app, e.g. `rtmp://mml.example.com:1935/ingest/{id}?user=source&pass={password}`.
+
+```bash
+## Optional. Lets encoders send with RTMP (TCP) or SRT (UDP).
+# LIVESTREAM_RTMP=yes
+# LIVESTREAM_RTMP_PORT=1935
+# LIVESTREAM_SRT=yes
+# LIVESTREAM_SRT_PORT=8890
+```
+
+Broadcast software like BUTT or Mixxx sends like to an Icecast server over the reverse proxy with `PUT https://mml.example.com/livestream/ingest/{id}`, user `source` and the password for sending. The old Icecast method `SOURCE` is not supported.
+
 :::caution Back up the keys
 Back up the folder `KeysPath` together with `MEDIA_SECRETS_PATH`, and the folder `LIVESTREAM_KEY_PATH` or the file `LIVESTREAM_KEY_SECRET_FILE` separated from both and from the database backup. Without the keys or with another secret the stored credentials can not be decrypted: the affected livestreams have to be edited and their credentials entered again.
 :::
