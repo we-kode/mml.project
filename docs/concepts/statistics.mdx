@@ -22,6 +22,10 @@ Media stores only counters, never single plays and never a client id:
 | Starts and listened time | day and livestream |
 | Plays, listened time, different listeners | hour |
 | Different listeners | day |
+| Started and online minutes, clients listening at the same time (sum, peak, with HLS), different clients | hour and livestream |
+| Different clients | day and livestream |
+
+Media samples the livestreams once per minute: whether they are started and can be played and how many clients listen. A client playing a livestream on several connections counts once, admins are not counted. The different clients of an hour and of a day are counted like the listeners above, with keyed hashes only in memory.
 
 The different listeners of an hour and of a day are counted in memory with keyed hashes of the clients, in the hour and on the day the play started, also if the play is reported later. Each day has its own key, which is never stored; keys and hashes are dropped after 26 hours, only the numbers are written to the database. After a restart of Media, the listeners of the last hours can be counted a bit too low.
 

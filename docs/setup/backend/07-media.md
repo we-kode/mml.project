@@ -173,7 +173,7 @@ Partners are identified by the `INSTANCE` name in the `.env` file. Every instanc
 
 ### Livestreams
 
-Credentials of livestream sources, e.g. the password of an Icecast server or the api key of an ecg stream instance, are stored encrypted in the database. User name, password and query parameters like `token`, `key`, `sig`, `jwt` or `X-Amz-*` are taken out of the urls automatically. Enter tokens, which are part of the path of an url, in the token field instead of the url. The keys for the encryption are stored in `KeysPath` and are themselves encrypted with a secret, which the service creates on the first start in `LIVESTREAM_KEY_PATH` or which you set in `LIVESTREAM_KEY_SECRET_FILE`, see [below](#update-env-file-and-start-service). Sources may not point to the server itself or to the other services of the deployment.
+Credentials of livestream sources, e.g. the password of an Icecast server or the api key of a channel server, are stored encrypted in the database. User name, password and query parameters like `token`, `key`, `sig`, `jwt` or `X-Amz-*` are taken out of the urls automatically. Enter tokens, which are part of the path of an url, in the token field instead of the url. The keys for the encryption are stored in `KeysPath` and are themselves encrypted with a secret, which the service creates on the first start in `LIVESTREAM_KEY_PATH` or which you set in `LIVESTREAM_KEY_SECRET_FILE`, see [below](#update-env-file-and-start-service). Sources may not point to the server itself or to the other services of the deployment.
 
 ```json
 "Livestreams": {
@@ -204,7 +204,8 @@ The media server MediaMTX (service `wekode.mml.mediamtx`) delivers the livestrea
     "HookPort": 5053,
     "StatusIntervalSeconds": 1,
     "ReconcileIntervalSeconds": 30,
-    "MaxSessionHours": 24
+    "MaxSessionHours": 24,
+    "MaxSessionsPerClient": 2
   },
 ```
 
@@ -216,6 +217,9 @@ The media server MediaMTX (service `wekode.mml.mediamtx`) delivers the livestrea
 | `StatusIntervalSeconds` | Seconds between two queries of the state of the livestreams. |
 | `ReconcileIntervalSeconds` | Seconds between two comparisons of the livestreams with the paths of MediaMTX. Changes in the admin app are applied at once. |
 | `MaxSessionHours` | Hours after which a listening session ends at the latest. The apps connect again without a gap. |
+| `MaxSessionsPerClient` | Livestreams an app may play at the same time. Further sessions are rejected. Admins have no limit. |
+
+Apps and the admin app receive the state of the livestreams over the hub `/hub/livestream` (SignalR, through the reverse proxy like `/hub/federation`). Admins also receive the number of listeners and the restarts and errors of sources connected by Media, everybody, who may listen to a livestream, can subscribe its loudness. A listening session lasts only while its app holds a connection to this hub: two minutes without a connection, the removal of the livestream from the groups of the app, a deleted app or a stopped livestream end the session within seconds. If the groups of an app change or a livestream, whose loudness it shows, is removed from its groups, its hub connection is closed and connected again by the app, so it receives only what it may still see. Listeners, which the media server knows but Media does not, e.g. after a restart of Media, are ended after 30 seconds and the apps connect again.
 
 Media itself connects sound cards, internet radio, Icecast and HLS sources and transcodes the audio of encoders sending with RTMP or SRT to Opus. These connections are started again automatically after an error. Sources connected on demand are connected as soon as a listener starts and disconnected 30 seconds after the last listener.
 
