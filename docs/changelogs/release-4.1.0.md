@@ -117,10 +117,12 @@ sidebar_position: 0
 - Lists and selection dialogs have a scrollbar, that can be dragged to jump through long lists. The items at the target are loaded, while the list shows placeholders.
 - **Back up favorites on server** stores the offline playlists on the server, on by default. Changes made offline are sent later, an interrupted upload continues with the last confirmed block. Turning it off deletes the copy on the server. Playlists transferred by the admin are downloaded on request. Needs Media 4.1.0, with older servers the playlists stay on the device only. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
 - **Back up settings on server** stores the chosen categories of the personal settings on the server, on by default with all categories: display, list view, playback & filters, online status & announcements and download links. Settings transferred by the admin are applied on the next start or resume. Turning it off deletes the copy on the server. Needs Media 4.1.0, with older servers the settings stay on the device only. See [Settings backup](../concepts/clients.mdx#settings-backup).
+- Livestreams play in real time with WebRTC and fall back to HLS by themselves, if WebRTC does not reach the server. The list shows, whether a livestream is live or offline, and updates it live. A livestream, which stops sending, keeps the player open with **Waiting for livestream** and plays again by itself. Android keeps the WLAN in its low latency mode while a livestream plays. Android Auto shows offline livestreams as not playable. Needs Media 4.1.0, with older servers livestreams play over http as before. See [Livestreams](../setup/app.md#livestreams).
 - The new settings section **Privacy & data protection** contains **Share online status**, **Back up favorites on server**, **Back up settings on server** and the privacy policy.
 
 ### Bug fixes
 
+- A livestream no longer ends the player or skips to another record, when its source sends nothing for a while. The app connects again instead.
 - Album and day headers are no longer shown twice or in the middle of an album, while more records are loaded.
 - The first start no longer shows the loading screen several times and no longer seems to hang. If the system switched to the dark mode during the start, the app ran its start up to twelve times and loaded the registration and the livestreams each time.
 - A change of the system language is shown at once on the open screen, in the notification and in Android Auto.
