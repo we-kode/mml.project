@@ -15,6 +15,8 @@ We will create release tags when new features or improvemnets are available. So 
 
 Please check the official flutter homepage to learn on how to build the app for [windows](https://docs.flutter.dev/deployment/windows), [linux](https://docs.flutter.dev/deployment/linux) or [macOS](https://docs.flutter.dev/deployment/macos).
 
+The app plays livestreams with [flutter_webrtc](https://pub.dev/packages/flutter_webrtc). The Windows and Linux builds need its prebuilt WebRTC library (libwebrtc, an archive of about 9 MB). `cmake/libwebrtc.cmake` loads it from the releases of webrtc-sdk on GitHub and checks it against the SHA-256 pinned there, an archive with another hash stops the build. If GitHub is not reachable or the release is gone, set `MML_LIBWEBRTC_MIRROR` to an own copy before building. It is a base address (`https://` or `file://`) with the same layout as the releases, `<version>/<archive>`, e.g. `file:///C:/mirror` with `C:/mirror/m150.7871.09/libwebrtc-win-x64-release.zip`. An archive, which was loaded once, stays in the folder of flutter_webrtc in the pub cache and is checked again before every build. After an update of flutter_webrtc the build stops, until the version and hashes in `cmake/libwebrtc.cmake` match the new libwebrtc. macOS gets WebRTC with CocoaPods. Listening is tested on Windows. macOS and Linux are prepared, but not tested. Where WebRTC is not available, the app shows the level instead of playing the livestream.
+
 ## First start
 
 ### Login
@@ -45,3 +47,22 @@ The licenses of all used packages are listed in the settings under **Licenses**.
 ### Default group
 
 Create one default [group](../concepts/groups), so [clients](../concepts/clients) and [records](../concepts/records) can be streamed. If no group is available the [clients](../concepts/clients) will not see [records](../concepts/records).
+
+## Livestreams
+
+Livestreams need Media 4.1.0 or later. With older servers the page shows a hint to update the server.
+
+The list shows for every livestream its state (live, ready, connecting, source lost, error, stopped or offline) as icon and text, the listeners, of them over HLS, and the level while it sends. The play and stop button starts or stops the livestream, e.g. for maintenance. State, listeners and level are updated live while the list is open.
+
+The dialog of a livestream sets its source:
+
+- **Where does the sound come from?** chooses the source type. Every type shows what it is for, what is needed and the expected delay. Only the fields of the chosen type are saved.
+- Credentials of sources are only written, never shown. A stored credential shows **Stored**, empty fields keep it, **Remove stored credentials** removes it. Credentials sent over `http` show a warning.
+- **Test connection** checks within 10 seconds, whether the source can be reached with its credentials and sends a supported format. It checks the entered data, also before saving.
+- Channels of a channel server are loaded with its address and api key and chosen from the list.
+- Sources, which send to MML (OBS, browser, encoder, broadcast software), get their credentials under **Sending to MML** after the livestream is saved. The password is only shown once. The dialog shows the address for OBS (WHIP), for BUTT (Icecast) and, if switched on in the deployment, for RTMP and SRT. Switch off DTX in OBS, otherwise the delay grows after silence.
+- **State** shows the restarts of today and the last error of the source, which disappears after the source runs again for a minute. **Listen** or **Watch** plays the livestream in real time, the start button starts or stops it. Both use the saved source, so they are offered only while the source has no unsaved changes. The level is shown while the source sends; sources connected on demand show none without listeners.
+- Migrated livestreams ask to enter the credentials of the source again.
+- **Save** saves without closing the dialog, e.g. to see the state or to create credentials for sending right after creating a livestream. **Apply** saves and closes the dialog.
+
+The statistics show for every livestream the peak and average of listeners at the same time, the devices per day, the listening time per device and day, the share of HLS and the availability. Long times and large numbers are shortened, e.g. `69 days` or `123K`, the exact value is shown in the tooltip and in the export.
