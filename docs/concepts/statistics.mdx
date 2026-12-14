@@ -8,7 +8,7 @@ The admin app shows anonymous listening statistics of the records and livestream
 
 ## What is counted
 
-The mobile app reports every finished play of a streamed record or livestream to Media: the record or livestream, the start, the listened time without pauses, and whether the record was played to the end or skipped. Plays shorter than 10 seconds are ignored. Records of [offline playlists](./offline_playlists) are played from the device and are not counted.
+The mobile app reports every finished play of a streamed record to Media: the record, the start, the listened time without pauses, and whether the record was played to the end or skipped. Plays shorter than 10 seconds are ignored. Records of [offline playlists](./offline_playlists) are played from the device and are not counted. The app does not report livestreams; Media counts their listeners itself, see below.
 
 Media checks every report: the client must be allowed to play the record, the start must be within the last 24 hours, and the listened time is limited to the duration of the record. A client can send at most 50 plays at once and 60 reports per minute. Valid plays are kept in memory and added to the counters once a minute; when Media stops normally they are written first, after a crash the plays of the last minute are missing. If the database cannot be reached, the plays stay in memory and are written later, up to 100,000 plays; further plays are dropped. Media must run as a single instance, because only one instance may write the counters.
 
@@ -19,13 +19,13 @@ Media stores only counters, never single plays and never a client id:
 | Counter | Per |
 | --- | --- |
 | Plays, plays to the end, skips, listened time | day and record |
-| Starts and listened time | day and livestream |
 | Plays, listened time, different listeners | hour |
 | Different listeners | day |
+| Different livestream listeners | hour and day |
 | Started and online minutes, clients listening at the same time (sum, peak, with HLS), different clients | hour and livestream |
 | Different clients | day and livestream |
 
-Media samples the livestreams once per minute: whether they are started and can be played and how many clients listen. A client playing a livestream on several connections counts once, admins are not counted. The different clients of an hour and of a day are counted like the listeners above, with keyed hashes only in memory.
+Media samples the livestreams once per minute: whether they are started and can be played and how many clients listen. A client playing a livestream on several connections counts once, admins are not counted. The listening time of livestreams is the sum of these samples, so a livestream listened to for days is counted completely, also if the app is closed by the system. The different clients of an hour and of a day are counted like the listeners above, with keyed hashes only in memory, and clients listening to a livestream also count as different listeners of the hour and day. Media also counts the different clients listening to any livestream per hour and day; a client listening to two livestreams counts once.
 
 The different listeners of an hour and of a day are counted in memory with keyed hashes of the clients, in the hour and on the day the play started, also if the play is reported later. Each day has its own key, which is never stored; keys and hashes are dropped after 26 hours, only the numbers are written to the database. After a restart of Media, the listeners of the last hours can be counted a bit too low.
 
@@ -36,7 +36,7 @@ The statistics are anonymous: they contain nothing, that belongs to a client. On
 To keep the database small, the counters are kept in two steps:
 
 - **Daily counters** are kept for **Keep daily statistics** (90, 180, 365, 400 or 800 days, 400 by default). They allow evaluations per day.
-- On 1 January Media sums up the daily counters of the past year: one row per played record and livestream, the plays per weekday and hour, and per month and weekday. These **yearly counters** are kept for **Keep yearly statistics** (1, 2, 3, 5 or 10 years, 5 by default).
+- On 1 January Media sums up the daily counters of the past year: one row per played record and per livestream, the plays and listeners per weekday and hour, and per month and weekday. These **yearly counters** are kept for **Keep yearly statistics** (1, 2, 3, 5 or 10 years, 5 by default).
 
 Daily counters of a year are only deleted after the year was summed up. Averages, e.g. the average listeners per day over five years, are calculated from the sums and are not stored.
 
@@ -46,11 +46,11 @@ Admins turn the statistics off in **Settings → Statistics → Record listening
 
 The navigation item **Statistics** shows the statistics of the last 7, 30, 90 or 365 days, of a chosen period, or of the kept years (**Years**):
 
-- **Key figures** with the change to the period before: plays, listening time, average listening time per play, share of plays to the end and of skipped plays, average listeners per day (as whole number), different records and the share of the catalogue played, the share of the plays of the ten most played records, the records played for the first time, listening time of livestreams and the average listening time per livestream start, and the clients online and listening right now, which updates live. Hovering a tile describes its key figure.
-- **Course**: plays, listening time or average listeners per day, or per year.
-- **Listening times**: a heatmap of the plays, the listening time or the average listeners in the hours (or days) with plays per weekday and hour (in the time zone of the admin app), per month and weekday, or per year and month. The cells are colored in five steps from little to much relative to the highest value; the legend below shows the steps and the highest value. Hovering a cell shows its period, e.g. *Wednesday, 06:00 – 07:00*, and its values.
-- **Top 10** of records, artists, albums, genres, languages, livestreams and **Similar titles**, ranked by plays, listening time or **Skip rate**. The skip rate ranks the entries with the highest share of skipped plays and shows their skips and plays; only entries with at least 5 plays are ranked, livestreams cannot be skipped. Similar titles groups records whose titles only differ in case, track number, text in brackets or suffixes like `- live` or `- remastered 2011`, e.g. *Yesterday* and *Yesterday (Live)*.
-- **Rising and falling**: the records, artists, albums, genres, languages, livestreams or similar titles whose plays increased or decreased most compared to the period before, with the plays of both periods.
+- **Key figures** with the change to the period before: plays, listening time, average listening time per play, share of plays to the end and of skipped plays, average listeners per day (as whole number), different records and the share of the catalogue played, the share of the plays of the ten most played records, the records played for the first time, the listening time of livestreams, and the clients online and listening right now, which updates live. Hovering a tile describes its key figure.
+- **Course**: plays, listening time, average listeners or **Ø live listeners** per day, or per year. Plays and listening time count records. Live listeners are the different clients, which listened to or watched any livestream on the day; per year the average of the days with live listeners.
+- **Listening times**: a heatmap of the plays, the listening time, the average listeners or the average live listeners in the hours (or days) with plays or live listeners per weekday and hour (in the time zone of the admin app), per month and weekday, or per year and month. The cells are colored in five steps from little to much relative to the highest value; the legend below shows the steps and the highest value. Hovering a cell shows its period, e.g. *Wednesday, 06:00 – 07:00*, and its values. **Ø live listeners** shows on which weekdays and at which times most clients listen to or watch livestreams: the average of the different livestream listeners of the hours (or days) of the cell with live listeners.
+- **Top 10** of records, artists, albums, genres, languages and **Similar titles**, ranked by plays, listening time or **Skip rate**. The skip rate ranks the entries with the highest share of skipped plays and shows their skips and plays; only entries with at least 5 plays are ranked. Similar titles groups records whose titles only differ in case, track number, text in brackets or suffixes like `- live` or `- remastered 2011`, e.g. *Yesterday* and *Yesterday (Live)*.
+- **Rising and falling**: the records, artists, albums, genres, languages or similar titles whose plays increased or decreased most compared to the period before, with the plays of both periods.
 - **Genre course**: a small chart per genre of the five most played genres with its share of all plays per week (periods up to 92 days), per month or per year. All charts use the same scale.
 - **Newly discovered**: the records played for the first time in the period since statistics exist. Deleted records are not counted. Plays on days whose daily counters were already deleted are still known from the yearly sums. As long as there are no statistics before the period, nothing is shown.
 - **Never played**: the records without a play in the period.
@@ -71,7 +71,7 @@ Users hide their status in the mobile app with **Settings → Privacy & data pro
 
 If the GDPR applies to your instance, e.g. for an association, describe them in the privacy policy, which the mobile app opens in its settings. For example:
 
-> **Listening statistics.** When you play a record or livestream from the server, the app sends the record or livestream, the start, the listened time and whether it was played to the end or skipped. The server only adds these values to anonymous counters per day, hour and year, without your device or account. Daily counters are kept for up to 800 days, yearly counters for up to 5 years.
+> **Listening statistics.** When you play a record from the server, the app sends the record, the start, the listened time and whether it was played to the end or skipped. While you listen to a livestream, the server counts once per minute how many devices listen. The server only adds these values to anonymous counters per day, hour and year, without your device or account. Daily counters are kept for up to 800 days, yearly counters for up to 5 years.
 >
 > **Online status.** While the app is open or plays something, it tells the server every 30 seconds that it is online and whether it is playing something, but not what. The administrators see this status in the list of devices. It is kept only in the memory of the server and expires 90 seconds after the last message. You can turn it off in the settings of the app.
 >
