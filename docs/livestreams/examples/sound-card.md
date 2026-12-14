@@ -45,18 +45,27 @@ Check on the server, that the sound card is found: `arecord -l` lists it, e.g. a
 
 ## Virtual sound card
 
-Programs on the server, e.g. a media player or a translation software, play into a virtual sound card of PulseAudio or PipeWire, and MML takes its sound.
+Programs on the server, e.g. a media player or a translation software, play into a virtual sound card of PulseAudio or PipeWire, and MML takes its sound from the monitor of this sound card.
 
-1. Pass the socket of PulseAudio or PipeWire into the Media container, e.g. for the user with the id 1000, see [Sound cards and virtual sound cards](../../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards):
+1. Create a virtual sound card on the server as the user, who runs PulseAudio or PipeWire, e.g. `pactl load-module module-null-sink sink_name=mml`. To keep it after a restart, add `load-module module-null-sink sink_name=mml` to `~/.config/pulse/default.pa`, or the corresponding setting of PipeWire.
+2. Pass the socket of the sound server into the Media container and, with PulseAudio, its cookie, see [Sound cards and virtual sound cards](../../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards). Start Media again.
+3. Let the program play into the virtual sound card, it is shown as an output like **Null Output**.
+4. In the admin app choose **Virtual sound card at the server**, the source `mml.monitor` (**Monitor of Null Output**) and the inputs, e.g. **Inputs 1+2 (stereo)**.
+5. **Test connection**, then **Apply** and start the livestream, if it is stopped.
 
-   ```yaml
-   services:
-     wekode.mml.media:
-       environment:
-         PULSE_SERVER: unix:/run/pulse/native
-       volumes:
-         - /run/user/1000/pulse/native:/run/pulse/native
+If the admin app says, that no sound server is reachable: check the path of the socket, e.g. `ls /run/user/1000/pulse/native`, and with PulseAudio the cookie.
+
+### Without a sound server
+
+On servers without PulseAudio or PipeWire, the ALSA loopback module creates a virtual sound card: what a program plays into its device 0 can be recorded from its device 1.
+
+1. Load the module and load it again after every start:
+
+   ```bash
+   sudo modprobe snd-aloop
+   echo snd-aloop | sudo tee /etc/modules-load.d/snd-aloop.conf
    ```
 
-2. Create a virtual sound card on the server, e.g. `pactl load-module module-null-sink sink_name=mml`, and let the program play into it.
-3. In the admin app choose **Virtual sound card at the server**, the sound card `mml.monitor` and the inputs as above.
+2. Pass the sound cards into the Media container as described above and start Media again.
+3. Let the program play into the loopback sound card, device 0, e.g. `hw:Loopback,0`.
+4. In the admin app choose **Sound card / mixing desk at the server**, the sound card **Loopback** with device 1 (e.g. `hw:2,1`) and the inputs.

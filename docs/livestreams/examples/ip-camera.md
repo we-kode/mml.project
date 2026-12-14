@@ -13,7 +13,7 @@ MML pulls the picture and sound of a network camera with RTSP and passes them on
 - User and password of the camera.
 - In the settings of the camera:
   - **Video H.264.** H.265 is not played by all apps.
-  - **Audio:** Opus, if the camera offers it, otherwise G.711. AAC is not played in real time. If the camera offers neither, switch audio off or send it through an encoder instead, see [Encoder with RTMP or SRT](./encoder-rtmp-srt.md), whose audio MML transcodes.
+  - **Audio:** Opus, if the camera offers it. G.711 plays only in real time, listeners over HLS get the picture without sound. AAC plays only over HLS, not in real time. If the camera offers neither, switch audio off or send it through an encoder instead, see [Encoder with RTMP or SRT](./encoder-rtmp-srt.md), whose audio MML transcodes.
   - A keyframe interval of 1 to 2 seconds and a moderate bitrate, e.g. 2 Mbps for 720p. The main stream of many cameras is too large for phones, a sub stream often fits better.
 
 :::tip Try the address first
@@ -35,5 +35,5 @@ SRT cameras and encoders are set up the same way with an `srt://` address; the p
 ## Test
 
 - The admin app shows **Live**. **Watch** in the dialog shows the picture.
-- If the picture plays, but the sound is missing: the camera sends AAC, see above.
+- If the picture plays, but the sound is missing: the camera sends AAC and the app plays in real time, or G.711 and the app plays over HLS, see above.
 - If the connection fails: the dialog names the cause. Check, that the server reaches the camera, e.g. with `ping` on the server.

@@ -247,6 +247,25 @@ services:
       - /run/user/1000/pulse/native:/run/pulse/native
 ```
 
+PipeWire accepts Media without further settings. PulseAudio also asks for the cookie of the user. Copy it to a file, which the [docker user](./01-prepare-server.md#create-mml-user) may read, and pass it:
+
+```bash
+sudo install -o 1001 -g 1001 -m 600 /home/<user>/.config/pulse/cookie media/pulse-cookie
+```
+
+```yaml
+services:
+  wekode.mml.media:
+    environment:
+      PULSE_SERVER: unix:/run/pulse/native
+      PULSE_COOKIE: /run/pulse/cookie
+    volumes:
+      - /run/user/1000/pulse/native:/run/pulse/native
+      - ./media/pulse-cookie:/run/pulse/cookie:ro
+```
+
+The admin app lists the sources of the sound server for virtual sound cards, e.g. the monitor of a virtual sound card. If it lists none, Media does not reach the sound server or is refused.
+
 #### Encoders sending with RTMP or SRT
 
 OBS and other encoders send with WHIP over the reverse proxy without any further port. To receive RTMP or SRT, switch them on in the `.env` file. Encoders send to the path `ingest/{id}` of the livestream with the credentials for sending of the admin app, e.g. `rtmp://mml.example.com:1935/ingest/{id}?user=source&pass={password}`.
