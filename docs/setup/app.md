@@ -34,7 +34,7 @@ The app shows the active [announcements](../concepts/announcements) of the admin
 
 ## Livestreams
 
-With Media 4.1.0 or later the app plays livestreams in real time with WebRTC. If WebRTC does not reach the server, e.g. in a network blocking UDP, the app plays the livestream with HLS and a delay of 1 to 3 seconds, without asking the listener. After WebRTC failed, the app tries HLS first for 10 minutes in the same type of network and then WebRTC again. While a livestream plays on Android, the WLAN stays in its low latency mode.
+With Media 4.1.0 or later the app plays livestreams in real time with WebRTC. If WebRTC does not reach the server, e.g. in a network blocking UDP, the app plays the livestream with HLS and a delay of 1 to 3 seconds, without asking the listener. After WebRTC failed, the app tries HLS first for 10 minutes in the same type of network and then WebRTC again. While a livestream plays on Android, the WLAN stays in its low latency mode. The player shows the loudness of the livestream as rings around play, which follow its frequency bands. The app receives it only while the player is visible and the app is in the foreground.
 
 The list shows with a green or red signal icon next to the title, whether a livestream is live or offline, and updates it while the list is open. A long press on the icon shows the state as text. An offline livestream shows a hint instead of the player. If a livestream stops sending or the connection breaks, the player stays open and shows **Waiting for livestream**; it plays again by itself as soon as the livestream sends. **Pause** closes the connection, **Play** starts again at the live edge.
 
