@@ -158,6 +158,16 @@ sidebar_position: 0
 
 - The `customize` script no longer replaces the colors. `lib_color_schemes.g.dart` in `config` is ignored, users choose the colors in the app. See [Fork and release](../customize/fork-and-release.md#customize).
 
+## Demo
+
+### New features
+
+- The demo backend serves four livestreams: one online with sound, one online with silence, one offline and one with video. Real time with WebRTC is not part of the demo, its WHEP endpoint answers with `503`, so the app plays the livestreams over HLS, which plays short loops endlessly. The hub `/hub/livestream` sends the loudness of the livestreams with SignalR over long polling.
+
+## Documentation
+
+- The new section [Livestreams](../livestreams/index.mdx) describes the source types, their delays, the states and the security of livestreams, how listeners in the local network and outside receive them in real time, with variants with and without port forwarding and their tests, see [Livestreams in the network](../livestreams/network.mdx), and complete examples for internet radio, BUTT, OBS, encoders with RTMP or SRT, IP cameras, sound cards, WebRTC sources and channels of ECG-Stream.
+
 ## Upgrade from 4.0.2
 
 1. If you serve a privacy policy or legal information, copy the new [`default.conf.template`](https://github.com/we-kode/mml.deployment/blob/develop/reverse-proxy/default.conf.template) and `docker-compose.yml`. Remove own `location` blocks for these paths from the old template.
@@ -188,7 +198,7 @@ sudo chown 1001:1001 media/livestream-key
 
    Back up this folder separated from the new folder `livestreams` in `MEDIA_SECRETS_PATH` and from the database backup. Livestreams with credentials in their url have to be edited and their credentials entered again. After the update, run `VACUUM FULL livestreams;` in the media database, so the old urls are removed from its files, too. See [Livestreams](../setup/backend/07-media.md#livestreams).
 
-10. Copy the new `docker-compose.yml`, the folder `mediamtx` and the new `default.conf.template` and `15-mml-listen.sh` of the reverse proxy. To offer livestreams, set `COMPOSE_PROFILES=livestreams` and `LIVESTREAM_HOSTS` in `.env` to the LAN address of the host and, for listening from outside, its public address or domain. Open the UDP port `LIVESTREAM_UDP_PORT` (default 8189) in the firewall of the host. For real time from outside, forward it in the router or set `LIVESTREAM_TCP_PORT`. See [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams).
+10. Copy the new `docker-compose.yml`, the folder `mediamtx` and the new `default.conf.template` and `15-mml-listen.sh` of the reverse proxy. To offer livestreams, set `COMPOSE_PROFILES=livestreams` and `LIVESTREAM_HOSTS` in `.env` to the LAN address of the host and, for listening from outside, its public address or domain. Open the UDP port `LIVESTREAM_UDP_PORT` (default 8189) in the firewall of the host. For real time from outside, forward it in the router or set `LIVESTREAM_TCP_PORT`. See [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams) and [Livestreams in the network](../livestreams/network.mdx).
 11. For livestreams from `https` sources, copy the root certificates of the server into the certs folder, e.g. `cp /etc/ssl/certs/ca-certificates.crt ~/medialib/certs/`, and restart Media. See [Trusted root certificates](../setup/backend/02-certificates-and-keys.md#trusted-root-certificates).
 
 Pull and recreate the services to update Identity and Media.

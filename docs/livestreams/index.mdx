@@ -1,0 +1,69 @@
+---
+sidebar_position: 1
+title: Livestreams
+---
+
+# Livestreams
+
+Livestreams bring audio, and if wanted video, live to the apps: a service, a translation, a concert or a web radio. Listeners hear them in real time with a delay well below a second, as long as the network allows it. Otherwise the app switches by itself to a way with 1 to 3 seconds delay, without the listener noticing.
+
+Livestreams need Media 4.1.0 or later and the media server of the deployment, see [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams). Admins create and start them in the [admin app](../setup/administration-app.mdx#livestreams). Apps only see livestreams of their [groups](../concepts/groups.mdx).
+
+## How a livestream reaches the listener
+
+```text
+Source ──► Media server (MediaMTX) ──► WebRTC (real time) ──► App
+                                   └─► HLS (1–3 s)        ──► App
+```
+
+- **Source:** MML pulls the source, e.g. a web radio, a camera or a sound card of the server, or the source sends to MML, e.g. OBS or broadcast software. Every livestream has exactly one source.
+- **Media server:** MediaMTX takes the source and hands it out to all listeners. Media creates its paths and checks every request to listen or to send.
+- **WebRTC:** The app asks for the livestream over the domain of MML (WHEP) and receives audio and video directly from the media server on its UDP port, or on the TLS port of the reverse proxy, if it is shared. This is the real time way.
+- **HLS:** If WebRTC does not connect, e.g. because the port is not reachable from the network of the listener, the app plays the livestream over HLS through the reverse proxy. HLS always works, where MML works, but lags 1 to 3 seconds. After WebRTC failed in a type of network, e.g. mobile data, the app tries HLS first there for 10 minutes.
+
+Which way works from where is described in [Livestreams in the network](./network.mdx).
+
+## Source types
+
+The dialog of a livestream asks **Where does the sound come from?**. Every type shows in the dialog, what it is for, what is needed and the expected delay of the source until the media server. The delay of the way to the listener comes on top: about 0.1 to 0.3 seconds with WebRTC, 1 to 3 seconds with HLS.
+
+| Source type | For | Delay of the source | Example |
+| --- | --- | --- | --- |
+| Internet radio / Icecast / HLS | Web radios and streams already running on the internet | like the source, mostly 2 to 10 s | [Internet radio](./examples/internet-radio.md) |
+| Sound card / mixing desk at the server | A mixing desk or microphone at a sound card of the server | below 0.2 s | [Mixing desk at a sound card](./examples/sound-card.md) |
+| Virtual sound card at the server | Programs on the server playing into a virtual sound card | below 0.2 s | [Mixing desk at a sound card](./examples/sound-card.md#virtual-sound-card) |
+| Channel of a channel server | Channels of a server, which lists its channels and sends them with WHEP | below 0.2 s | [Channel of ECG-Stream](./examples/ecg-stream.md) |
+| WebRTC source (WHEP) | Sources sending with WHEP themselves | below 0.2 s | [WebRTC source](./examples/webrtc-source.md) |
+| OBS / browser / encoder (WHIP) | OBS, a browser or an encoder sending to MML with WHIP | below 0.2 s | [OBS with WHIP](./examples/obs-whip.md) |
+| Pull camera / encoder (RTSP, SRT) | Cameras and encoders, which MML pulls with RTSP or SRT | up to 1 s | [IP camera](./examples/ip-camera.md) |
+| Encoder sends to MML (RTMP, SRT) | An encoder sending to MML with RTMP or SRT | below 1 s | [Encoder with RTMP or SRT](./examples/encoder-rtmp-srt.md) |
+| Broadcast software sends to MML (Icecast) | BUTT, Mixxx and other software sending like to an Icecast server | about 1 s | [BUTT](./examples/butt-icecast.md) |
+
+Sound cards, channels of a channel server and broadcast software sending like to Icecast send only audio. All other types send audio or video with audio, chosen with **Kind**.
+
+Internet radio, cameras and WebRTC sources can be connected **only on demand**: the source is connected as soon as somebody listens and disconnected 30 seconds after the last listener. This saves traffic of the source, but the first listener waits 1 to 3 seconds.
+
+## States
+
+| State | Meaning |
+| --- | --- |
+| **Live** | The source sends and listeners can listen. |
+| **Ready** | The source is only connected while somebody listens. Listeners can listen. |
+| **Connecting** | The livestream was started recently and the source did not send yet. |
+| **Waiting for sender** | The livestream is started, but its sender, e.g. OBS or BUTT, is not connected. |
+| **Source lost** | The source sent and stopped a short time ago. It often comes back by itself, Media connects it again. |
+| **Offline** | The livestream is started, but the source sends nothing for a while. |
+| **Error** | The source can not be used, e.g. because its credentials can not be decrypted or its address is not allowed. The dialog shows the cause. |
+| **Stopped** | An admin stopped the livestream, e.g. for maintenance. |
+
+The apps show live livestreams with a green and all others with a red icon. A listener, who starts an offline livestream, waits: as soon as the source sends, the playback starts by itself.
+
+## Security
+
+- **Only for the groups of the livestream:** Every request to listen goes through Media. The app needs a valid token and must be in a group of the livestream, which must be started. Admins may always listen.
+- **Rights are taken away at once:** A listening session lasts only while the app holds its connection to the hub of MML. Removing the livestream from the groups of an app, deleting the app or stopping the livestream ends the session within seconds.
+- **Senders need their own credentials:** Sources sending to MML need the credentials for sending of exactly this livestream. Only a hash of the password is stored, the password is shown once.
+- **Credentials of sources stay on the server:** They are stored encrypted, only written by admins and never sent to an app. See [Livestreams in the Media setup](../setup/backend/07-media.md#livestreams).
+- **Encrypted on every way outside:** Signalling and HLS run over HTTPS, the media of WebRTC are always encrypted with DTLS-SRTP, also in the local network. Only the traffic inside the docker network of the server is not encrypted.
+- **Little attack surface:** The api, RTSP and all unused servers of the media server stay in the docker network. From outside only the reverse proxy and the UDP port of the media are reachable, and the UDP port answers only to sessions, which were authorized before.
+- **Nothing is recorded:** The media server records nothing. A listener can still record what is played on the device, e.g. with a screen recording. This can not be prevented technically.
