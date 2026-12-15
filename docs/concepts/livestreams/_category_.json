@@ -1,8 +1,8 @@
 {
   "label": "Livestreams",
-  "position": 4.5,
+  "position": 11,
   "link": {
     "type": "doc",
-    "id": "livestreams/index"
+    "id": "concepts/livestreams/index"
   }
 }
