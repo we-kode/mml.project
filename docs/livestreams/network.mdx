@@ -1,0 +1,200 @@
+---
+sidebar_position: 2
+title: Livestreams in the network
+---
+
+# Livestreams in the network
+
+This page describes, how listeners in the local network and outside of it receive livestreams in real time, and what you have to set up for it. Placeholders are written like `<server-lan-address>`: replace them with your own values.
+
+## What happens on the network
+
+- **Signalling:** The app asks for a livestream over the domain of MML (HTTPS through the reverse proxy). This works wherever MML works.
+- **Media in real time:** Audio and video travel with WebRTC directly to the media server, not through the reverse proxy. The media server offers the addresses of `LIVESTREAM_HOSTS` to the app, and the app takes the first one, which works. Usually this is the UDP port `LIVESTREAM_UDP_PORT` (default 8189), optionally the shared TLS port of the reverse proxy.
+- **Fallback:** If no address works, the app plays the livestream over HLS through the reverse proxy, with 1 to 3 seconds delay. The listener does not have to do anything.
+
+:::caution In the hall is not in the local network
+A listener in the hall using **mobile data** is outside the local network. Without a release to the outside, as in variant B, C or D, the listener gets HLS with 1 to 3 seconds and is not in sync with the speaker. Most listeners use mobile data. Real time for everybody needs a release to the outside.
+:::
+
+## Choose a variant
+
+| Variant | Setup | Advantages | Disadvantages |
+| --- | --- | --- | --- |
+| [A – Without release](#variant-a-without-release) | LAN address in `LIVESTREAM_HOSTS` | No change at the router, nothing additional open to the outside, real time in the local network | Outside 1 to 3 s (HLS) |
+| [B – Shared port 443](#variant-b-shared-port-443) (recommended) | `PROXY_TLS=true`, `LIVESTREAM_TCP_PORT=443`, public domain in `LIVESTREAM_HOSTS` | Real time also outside, no additional port forwarding | TCP reacts more slowly to lost packets than UDP, the reverse proxy must terminate TLS itself |
+| [C – Forward the UDP port](#variant-c-forward-the-udp-port) | Port forwarding of UDP 8189 in the router, public address in `LIVESTREAM_HOSTS` | Best quality and lowest delay outside | Additional open port, access to the router needed |
+| [D – Tunnel to a VPS](#variant-d-udp-tunnel-to-a-vps) | WireGuard from the server to a rented server (VPS), which forwards UDP 8189 | Works without a public IPv4 at home (CGNAT) and behind an http tunnel | Additional server, costs, more maintenance |
+
+- **Recommended:** If MML is reachable from outside on port 443 anyway, which is needed for listeners with mobile data, use **B**. It needs no additional release at the router.
+- **B and C together:** Both can be set up at the same time. The apps prefer UDP and use TCP, where UDP is blocked.
+- **No own port 443:** If MML runs behind an http tunnel or a proxy of the hoster, B and C are not possible. Use D, or let the listeners in the hall use the WLAN of the hall (variant A).
+- **TURN servers** are not supported in this release. The apps connect only to the addresses of `LIVESTREAM_HOSTS`.
+
+So there are two scenarios: **without release to the outside** is variant A alone, with real time in the local network and HLS outside. **With release to the outside** is variant B, C or D on top of A, with real time also outside.
+
+## Variant A: without release
+
+Listeners in the local network get real time, nothing is opened to the internet. This is the base of all other variants.
+
+1. Give the server a fixed LAN address, e.g. with a reservation in the DHCP settings of the router.
+2. Set in the `.env` file of the deployment:
+
+   ```bash
+   COMPOSE_PROFILES=livestreams
+   LIVESTREAM_HOSTS=<server-lan-address>
+   ```
+
+3. Docker publishes the UDP port itself and passes it by host firewalls like ufw, so no rule is needed there. The port stays inside the local network, as long as the router does not forward it. If a firewall in front of the server blocks the local network, allow UDP 8189 there.
+
+4. Start the deployment again: `sudo docker compose up -d`.
+
+**Test:** See [Test in the local network](#test-in-the-local-network). Listeners with mobile data hear the livestream 1 to 3 seconds later, this is expected with variant A.
+
+## Variant B: shared port 443
+
+The reverse proxy shares its TLS port: TLS connections reach the apps and the api as before, all other connections reach the media server. Listeners outside get real time over TCP on the port, which MML uses anyway.
+
+1. Set up [variant A](#variant-a-without-release).
+2. Make sure, that the reverse proxy terminates TLS itself (`PROXY_TLS=true`) and that MML is reachable from outside on port 443. See [Reverse proxy](../setup/backend/05-reverse-proxy.md#livestreams).
+3. Set in the `.env` file the public port of the proxy and add the domain of MML to `LIVESTREAM_HOSTS`:
+
+   ```bash
+   LIVESTREAM_HOSTS=<server-lan-address>,<your-domain>
+   LIVESTREAM_TCP_PORT=443
+   ```
+
+4. Start the deployment again: `sudo docker compose up -d`.
+
+**Test:** See [Test from outside](#test-from-outside).
+
+## Variant C: forward the UDP port
+
+Listeners outside get real time over UDP, with the best quality.
+
+1. Set up [variant A](#variant-a-without-release) and add the domain of MML or the public address to `LIVESTREAM_HOSTS`:
+
+   ```bash
+   LIVESTREAM_HOSTS=<server-lan-address>,<your-domain>
+   ```
+
+2. If a firewall of the hoster or in front of the server filters, allow UDP 8189 from all addresses there. ufw on the host is passed by Docker anyway.
+3. Forward the port in the router, see [Port forwarding in the router](#port-forwarding-in-the-router).
+4. Start the deployment again: `sudo docker compose up -d`.
+
+**Test:** See [Test from outside](#test-from-outside).
+
+### Port forwarding in the router
+
+The menus differ between routers, the entries are always the same:
+
+| Entry | Value |
+| --- | --- |
+| Device | The server with `<server-lan-address>` |
+| Protocol | UDP |
+| Port at the device (internal) | 8189, or `LIVESTREAM_UDP_PORT` |
+| Port to the outside (external) | the same port |
+
+- **FRITZ!Box:** **Internet → Permit Access → Port Sharing → Add Device for Sharing**, choose the server, then **New Sharing → Port Sharing**, protocol UDP, port to device and external port 8189. Apply and check that the sharing is switched on.
+- **Other routers:** Look for **Port forwarding**, **Virtual server** or **NAT**. If the router asks for a range, enter 8189 to 8189.
+- **IPv6:** A port forwarding usually applies only to IPv4. For IPv6 the router has to permit the port to the server separately, e.g. on the FRITZ!Box with **IPv6 enabled** in the same sharing. IPv6 is not tested in this release; listeners, who reach the server only over IPv6, may get HLS.
+
+## Variant D: UDP tunnel to a VPS
+
+For servers without a public IPv4 address (CGNAT, e.g. many fiber, cable and mobile connections) or behind an http tunnel like Cloudflare Tunnel: no port at home can be opened, so a small rented server with a public IPv4 address (VPS) receives the media and passes them through a WireGuard tunnel to the server at home. The server at home connects to the VPS, nothing is opened at home.
+
+:::note Prerequisites
+MML itself, its domain and the api, must already be reachable from outside, e.g. over the http tunnel. Variant D only adds the way of the media in real time. The VPS needs a public IPv4 address and should be in the same country as most listeners, every detour adds delay.
+:::
+
+1. **Install WireGuard** on the VPS and the server at home (`sudo apt install wireguard`) and create a key pair on both: `wg genkey | tee private.key | wg pubkey > public.key`. Keep `private.key` secret.
+2. **VPS**, file `/etc/wireguard/wg0.conf`:
+
+   ```ini
+   [Interface]
+   Address = 10.99.0.1/24
+   ListenPort = 51820
+   PrivateKey = <private-key-of-the-vps>
+   # Forward the media port through the tunnel to the server at home.
+   PostUp = sysctl -w net.ipv4.ip_forward=1
+   PostUp = iptables -t nat -A PREROUTING -i <public-interface> -p udp --dport 8189 -j DNAT --to-destination 10.99.0.2:8189
+   PostUp = iptables -t nat -A POSTROUTING -o wg0 -p udp --dport 8189 -j MASQUERADE
+   PostDown = iptables -t nat -D PREROUTING -i <public-interface> -p udp --dport 8189 -j DNAT --to-destination 10.99.0.2:8189
+   PostDown = iptables -t nat -D POSTROUTING -o wg0 -p udp --dport 8189 -j MASQUERADE
+
+   [Peer]
+   PublicKey = <public-key-of-the-server>
+   AllowedIPs = 10.99.0.2/32
+   ```
+
+   `<public-interface>` is the network interface of the VPS with the public address, shown by `ip route get 1.1.1.1`. Open UDP 51820 and UDP 8189 in the firewall of the VPS and of its hoster.
+3. **Server at home**, file `/etc/wireguard/wg0.conf`:
+
+   ```ini
+   [Interface]
+   Address = 10.99.0.2/24
+   PrivateKey = <private-key-of-the-server>
+
+   [Peer]
+   PublicKey = <public-key-of-the-vps>
+   Endpoint = <public-address-of-the-vps>:51820
+   AllowedIPs = 10.99.0.1/32
+   PersistentKeepalive = 25
+   ```
+
+   `PersistentKeepalive` keeps the tunnel open from home, so no port at home is needed.
+4. **Start the tunnel** on both: `sudo systemctl enable --now wg-quick@wg0`. `sudo wg` shows a recent handshake, when the tunnel works.
+5. **Announce the VPS:** add its public address to `LIVESTREAM_HOSTS` and start the deployment again:
+
+   ```bash
+   LIVESTREAM_HOSTS=<server-lan-address>,<public-address-of-the-vps>
+   ```
+
+**Test:** See [Test from outside](#test-from-outside). If it fails, check `sudo wg` on both sides and the firewall of the hoster.
+
+Instead of WireGuard, other tunnels, which forward UDP, work as well, e.g. frp or rathole. Tunnels for http only do not.
+
+**Disadvantages:** The VPS costs money and needs updates. All media to listeners outside run through the VPS and count against its traffic, video much more than audio. The detour adds the delay between the VPS and home, mostly 10 to 30 ms.
+
+## Test in the local network
+
+1. Connect a phone to the WLAN of the server and open a live livestream in the app.
+2. The admin app shows in the list of livestreams the listeners and, of them, the listeners over HLS. The phone must not be counted over HLS.
+3. **Clap test:** Clap in front of the microphone of the source and listen at the same time on the phone. With real time the clap sounds like a short echo, below about 150 ms. A clear delay of one or more seconds means HLS.
+
+If the phone is counted over HLS: check `LIVESTREAM_HOSTS` (the LAN address of the host, no docker address), a firewall in front of the server and that phone and server are in the same network.
+
+:::tip WLAN
+Use the 5 GHz WLAN for listeners in the hall. In a busy 2.4 GHz band the delay grows noticeably.
+:::
+
+## Test from outside
+
+1. Switch off WLAN on a phone, so it uses mobile data, and open a live livestream in the app.
+2. The admin app must not count the phone over HLS. With mobile data expect about 0.15 to 0.35 seconds delay in real time.
+3. If the phone is counted over HLS, the release does not work yet:
+   - Variant B: `PROXY_TLS=true`, `LIVESTREAM_TCP_PORT` is the public port of the proxy, the domain is in `LIVESTREAM_HOSTS`.
+   - Variant C: the port forwarding is switched on, no firewall in front of the server blocks UDP 8189, the public address or domain is in `LIVESTREAM_HOSTS`. Some mobile networks block UDP; then add variant B.
+   - Variant D: `sudo wg` shows a handshake, the VPS address is in `LIVESTREAM_HOSTS`.
+
+## Domain in the local network
+
+Listeners in the local network reach MML over its public domain only, if the router sends requests to the own public address back into the local network (NAT loopback, also called hairpin NAT), or if a local DNS server resolves the domain to the LAN address of the server. This is needed for MML in general, not only for livestreams. The media then still travel directly over the LAN address.
+
+## Docker Desktop
+
+Docker Desktop on Windows and macOS is fine for trying out livestreams, but not for operation:
+
+- Sound cards of the computer can not be passed into the containers, see [Sound cards and virtual sound cards](../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards). Use OBS with WHIP or broadcast software with Icecast instead.
+- The containers run in a virtual machine. Check, that the published UDP port reaches the media server from other devices, and that the firewall of the computer allows it.
+- For operation use a Linux server, as in the [backend setup](../setup/backend/index.md).
+
+## Typical problems
+
+| Problem | Cause |
+| --- | --- |
+| In the local network real time, outside 1 to 3 seconds | Variant A works as intended. For real time outside set up B, C or D. |
+| Delay of 1 to 3 seconds also in the local network | The UDP port is blocked by a firewall in front of the server, or `LIVESTREAM_HOSTS` misses the LAN address. |
+| Livestreams play, but only after some seconds | The app tries real time first and falls back to HLS. Check the release of your variant. |
+| The delay grows after silence | The sender uses DTX, e.g. OBS. Switch it off in the sender. |
+| Dropouts in the hall | Busy WLAN. Use 5 GHz and enough access points. |

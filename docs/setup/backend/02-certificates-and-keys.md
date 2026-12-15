@@ -41,6 +41,26 @@ VOL_CERTS=/home/mml/medialib/certs
 CERT_NAME=domain.name
 ```
 
+### Trusted root certificates
+
+The certs folder is mounted to `/etc/ssl/certs` of Identity, Media and the cache. It replaces the trusted root certificates of these images, so the services trust only what the folder contains. Media connects to `https` sources of livestreams, e.g. internet radios, Icecast servers or channel servers, and to synchronized servers. Without root certificates in the folder every such connection fails with **Source not reachable**.
+
+Put the root certificates, which the services may trust, into the certs folder as one bundle named `ca-certificates.crt` (PEM, one certificate after the other). On a Linux server copy the trust store of the server, which its administrators keep up to date:
+
+```bash
+cp /etc/ssl/certs/ca-certificates.crt ~/medialib/certs/
+```
+
+Update the copy, when the server updates its root certificates, e.g. after `update-ca-certificates`. Add own root certificates, e.g. of an internal Icecast server, to the bundle or as own `.crt` files to the folder. On a development computer with Windows, export the trusted root certificates of Windows into the bundle:
+
+```powershell
+$certs = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.NotAfter -gt (Get-Date) }
+$pem = $certs | ForEach-Object { "-----BEGIN CERTIFICATE-----`n" + [Convert]::ToBase64String($_.RawData, 'InsertLineBreaks') + "`n-----END CERTIFICATE-----" }
+[IO.File]::WriteAllText("<VOL_CERTS>\ca-certificates.crt", ($pem -join "`n").Replace("`r`n", "`n") + "`n")
+```
+
+Restart Media after the bundle changed.
+
 ## Encryption and Signing
 
 The [identity service](./06-identity.md) signs and encrypts its tokens with two certificates. They are created automatically on the first start in the folder `IDENTITY_SECRETS_PATH` as `wekode.mml.signing.pfx` and `wekode.mml.encryption.pfx`. No certificate has to be generated manually.

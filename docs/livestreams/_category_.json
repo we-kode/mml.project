@@ -1,0 +1,8 @@
+{
+  "label": "Livestreams",
+  "position": 4.5,
+  "link": {
+    "type": "doc",
+    "id": "livestreams/index"
+  }
+}

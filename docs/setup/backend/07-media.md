@@ -171,6 +171,119 @@ Remove the `TLS` section or leave `Cert` empty to run the service on http, if TL
 Partners are identified by the `INSTANCE` name in the `.env` file. Every instance needs a unique name consisting of letters, digits, `.`, `_` or `-` with up to 64 characters. Do not change the name after the first start, the Media service refuses to start with another name, see [Instance name](./01-prepare-server.md#instance-name).
 :::
 
+### Livestreams
+
+Credentials of livestream sources, e.g. the password of an Icecast server or the api key of a channel server, are stored encrypted in the database. User name, password and query parameters like `token`, `key`, `sig`, `jwt` or `X-Amz-*` are taken out of the urls automatically. Enter tokens, which are part of the path of an url, in the token field instead of the url. The keys for the encryption are stored in `KeysPath` and are themselves encrypted with a secret, which the service creates on the first start in `LIVESTREAM_KEY_PATH` or which you set in `LIVESTREAM_KEY_SECRET_FILE`, see [below](#update-env-file-and-start-service). Sources may not point to the server itself or to the other services of the deployment. Redirects of sources are followed up to 5 times, only to `http` and `https` and only to hosts, which sources may use. Credentials are only sent to the scheme, host and port of the source, never to the target of a redirect on another server.
+
+```json
+"Livestreams": {
+    "KeysPath": "/secrets/livestreams",
+    "DeniedHosts": [ "localhost", "*.localhost", "wekode.mml.*" ],
+    "AllowedHosts": [],
+    "DenyOwnNetworks": true
+  },
+```
+
+| Setting | Description |
+| --- | --- |
+| `KeysPath` | Folder of the keys, which encrypt the credentials of livestream sources. Must be inside the secrets volume `MEDIA_SECRETS_PATH` configured below. |
+| `DeniedHosts` | Host names sources may not use. `*` matches any part of a name. The default denies the server itself and the services of the deployment. |
+| `AllowedHosts` | Host names sources may only use. Empty allows every host, which is not denied. |
+| `DenyOwnNetworks` | Denies addresses in the networks the Media service is connected to, e.g. the internal Docker network. Addresses in your local network stay allowed. |
+
+Sources may never use loopback, link-local or multicast addresses, whatever is configured.
+
+### Media server of the livestreams
+
+The media server MediaMTX (service `wekode.mml.mediamtx`) delivers the livestreams. It is only started, if livestreams are offered: set `COMPOSE_PROFILES=livestreams` in the `.env` file. Without it nothing of the livestreams runs and Media does not query the media server, as long as no livestream is started. Media creates its paths, queries their state every second and authenticates every request: listeners need a valid token of their app and must be in a group of the livestream, encoders need the credentials for sending of the livestream. MediaMTX asks Media on the internal port `HookPort`, which the reverse proxy never forwards to. The defaults fit the `docker-compose.yml` of the deployment.
+
+```json
+"MediaMtx": {
+    "ApiUrl": "http://wekode.mml.mediamtx:9997",
+    "Host": "wekode.mml.mediamtx",
+    "HookPort": 5053,
+    "StatusIntervalSeconds": 1,
+    "ReconcileIntervalSeconds": 30,
+    "MaxSessionHours": 24,
+    "MaxSessionsPerClient": 2
+  },
+```
+
+| Setting | Description |
+| --- | --- |
+| `ApiUrl` | Internal address of the control api of MediaMTX. |
+| `Host` | Host name of MediaMTX. Only requests from its addresses are authenticated on `HookPort`. |
+| `HookPort` | Internal port of the authentication requests of MediaMTX. |
+| `StatusIntervalSeconds` | Seconds between two queries of the state of the livestreams. |
+| `ReconcileIntervalSeconds` | Seconds between two comparisons of the livestreams with the paths of MediaMTX. Changes in the admin app are applied at once. |
+| `MaxSessionHours` | Hours after which a listening session ends at the latest. The apps connect again without a gap. |
+| `MaxSessionsPerClient` | Livestreams an app may play at the same time. Further sessions are rejected. Admins have no limit. |
+
+Apps and the admin app receive the state of the livestreams over the hub `/hub/livestream` (SignalR, through the reverse proxy like `/hub/federation`). Admins also receive the number of listeners and the restarts and errors of sources connected by Media, everybody, who may listen to a livestream, can subscribe its loudness. A listening session lasts only while its app holds a connection to this hub: two minutes without a connection, the removal of the livestream from the groups of the app, a deleted app or a stopped livestream end the session within seconds. If the groups of an app change or a livestream, whose loudness it shows, is removed from its groups, its hub connection is closed and connected again by the app, so it receives only what it may still see. Listeners, which the media server knows but Media does not, e.g. after a restart of Media, are ended after 30 seconds and the apps connect again.
+
+Media itself connects sound cards, internet radio, Icecast and HLS sources and transcodes the audio of encoders sending with RTMP or SRT to Opus. These connections are started again automatically after an error. Sources connected on demand are connected as soon as a listener starts and disconnected 30 seconds after the last listener.
+
+#### Sound cards and virtual sound cards
+
+Sound cards of the server are passed into the Media container with a `docker-compose.override.yml` next to the `docker-compose.yml`. Docker Desktop on Windows and macOS can not pass sound cards, use a broadcast software with Icecast or OBS with WHIP there.
+
+```yaml
+services:
+  wekode.mml.media:
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+```
+
+For a virtual sound card of PulseAudio or PipeWire, pass its socket instead and set its address, e.g. for the user with the id 1000:
+
+```yaml
+services:
+  wekode.mml.media:
+    environment:
+      PULSE_SERVER: unix:/run/pulse/native
+    volumes:
+      - /run/user/1000/pulse/native:/run/pulse/native
+```
+
+PipeWire accepts Media without further settings. PulseAudio also asks for the cookie of the user. Copy it to a file, which the [docker user](./01-prepare-server.md#create-mml-user) may read, and pass it:
+
+```bash
+sudo install -o 1001 -g 1001 -m 600 /home/<user>/.config/pulse/cookie media/pulse-cookie
+```
+
+```yaml
+services:
+  wekode.mml.media:
+    environment:
+      PULSE_SERVER: unix:/run/pulse/native
+      PULSE_COOKIE: /run/pulse/cookie
+    volumes:
+      - /run/user/1000/pulse/native:/run/pulse/native
+      - ./media/pulse-cookie:/run/pulse/cookie:ro
+```
+
+The admin app lists the sources of the sound server for virtual sound cards, e.g. the monitor of a virtual sound card. If it lists none, Media does not reach the sound server or is refused.
+
+#### Encoders sending with RTMP or SRT
+
+OBS and other encoders send with WHIP over the reverse proxy without any further port. To receive RTMP or SRT, switch them on in the `.env` file. Encoders send to the path `ingest/{id}` of the livestream with the credentials for sending of the admin app, e.g. `rtmp://mml.example.com:1935/ingest/{id}?user=source&pass={password}`.
+
+```bash
+## Optional. Lets encoders send with RTMP (TCP) or SRT (UDP).
+# LIVESTREAM_RTMP=yes
+# LIVESTREAM_RTMP_PORT=1935
+# LIVESTREAM_SRT=yes
+# LIVESTREAM_SRT_PORT=8890
+```
+
+Broadcast software like BUTT or Mixxx sends like to an Icecast server over the reverse proxy with `PUT https://mml.example.com/livestream/ingest/{id}`, user `source` and the password for sending. The old Icecast method `SOURCE` is not supported.
+
+:::caution Back up the keys
+Back up the folder `KeysPath` together with `MEDIA_SECRETS_PATH`, and the folder `LIVESTREAM_KEY_PATH` or the file `LIVESTREAM_KEY_SECRET_FILE` separated from both and from the database backup. Without the keys or with another secret the stored credentials can not be decrypted: the affected livestreams have to be edited and their credentials entered again.
+:::
+
 ## Style the share pages
 
 The public pages of [share links](../../concepts/sharing.mdx) show the title of your mobile app and use the colors of the WeKoDe design system, which the app uses by default, so they look like the app. The texts of the pages are shown in English, German, Russian or Ukrainian depending on the language of the browser. Title and colors are configured in the file `styling.json`, which is filled with the title of the unchanged app and the WeKoDe colors. You only need it, if you [customized the title of the app](../../customize/fork-and-release.md#customize) or want other colors.
@@ -238,22 +351,44 @@ MEDIA_VERSION=1.2.1
 MEDIA_APPSETTINGS=/home/mml/medialib/media/appsettings.json
 ## Path to the folder on host where to backup the uploaded and indexed records.
 VOL_RECORDS=/home/mml/medialib/media/records
-## The path where the federation keys of the media service are stored.
+## The path where the federation keys and the keys of the livestream credentials of the media service are stored.
 MEDIA_SECRETS_PATH=/home/mml/medialib/media/secrets
 ## Optional. Path and name on host machine where the styling of the share pages is stored.
 #MEDIA_STYLING=/home/mml/medialib/media/styling.json
 ## Optional. Path to the file on host with the secret to encrypt the federation keys stored in MEDIA_SECRETS_PATH.
 #FEDERATION_KEY_SECRET_FILE=/home/mml/medialib/media/federation.secret
+## Optional. Folder on host, where the service creates the secret of the livestream credentials. Default ./media/livestream-key.
+# LIVESTREAM_KEY_PATH=/home/mml/medialib/media/livestream-key
+## Optional. Path to the file on host with an own secret of the livestream credentials instead of the created one.
+# LIVESTREAM_KEY_SECRET_FILE=/home/mml/medialib/media/livestream.secret
+
+## livestream configuration section
+## Optional. Set to "livestreams" to offer livestreams. All settings below are only used then.
+COMPOSE_PROFILES=livestreams
+## Required for livestreams. Addresses of this host for listening to livestreams in real time, separated by commas: the LAN address
+## of the host and, for listening from outside, the public address or domain.
+LIVESTREAM_HOSTS=192.168.1.10,mml.example.com
+## Optional. UDP port of the media of livestreams. Default 8189.
+# LIVESTREAM_UDP_PORT=8189
+## Optional. Shares the TLS port of the reverse proxy with the media of livestreams. Usually 443.
+# LIVESTREAM_TCP_PORT=443
+## Optional. Memory limit of the media server of livestreams. Default 1g.
+# MEDIAMTX_MEMORY=1g
 ```
 
 The signing keys of the [federation](../../concepts/federation.mdx) are created automatically in `MEDIA_SECRETS_PATH`. Keep this folder when updating the service, otherwise partners have to load new keys. The folder must be writable by the [docker user](./01-prepare-server.md#create-mml-user); the service cannot create keys otherwise and federation requests fail.
 
 The secret in the file `FEDERATION_KEY_SECRET_FILE` encrypts the stored keys. Create it like the [secrets of the identity service](./02-certificates-and-keys.md#encryption-and-signing), e.g. `openssl rand -base64 32 > media/federation.secret`. `FEDERATION_KEY_SECRET` with the secret itself is still supported, if no file is configured. Keys stored without encryption are encrypted automatically when the secret is set later. If the secret is changed or removed, existing encrypted keys cannot be read anymore and the service reports an error. In this case delete the files in `MEDIA_SECRETS_PATH`: new keys are created and partners load them automatically.
 
+The secret of the [livestream credentials](#livestreams) encrypts their keys. On the first start the service creates it in the folder `LIVESTREAM_KEY_PATH`, which is another folder than `MEDIA_SECRETS_PATH`, so a copy of the keys alone does not reveal the credentials. The folder must be writable by the [docker user](./01-prepare-server.md#create-mml-user), otherwise the service does not start and logs the reason. To use an own secret, set `LIVESTREAM_KEY_SECRET_FILE` to a file with at least 16 characters, e.g. created with `openssl rand -base64 32 > media/livestream.secret`. Do not change or lose the secret: the stored credentials can not be decrypted anymore and have to be entered again.
+
+With livestreams `LIVESTREAM_HOSTS` is required, the media server does not start without it. Enter the LAN address of the host, e.g. `192.168.1.10`, and for listening from outside its public address or domain, e.g. `mml.example.com`, separated by commas. Do not enter docker addresses. The apps receive these addresses to connect to the media server directly. In the local network listeners get the livestreams in real time, if the UDP port `LIVESTREAM_UDP_PORT` is open in the firewall of the host, e.g. `sudo ufw allow 8189/udp`. For real time from outside, either forward the UDP port in the router or share the TLS port of the reverse proxy with `LIVESTREAM_TCP_PORT`, see [Reverse proxy](./05-reverse-proxy.md#livestreams). Without both, listeners outside the local network get the livestreams with 1 to 3 seconds delay. The variants with their setup and tests are described in [Livestreams in the network](../../livestreams/network.mdx).
+
 Set user rights of the folders to the [docker user](./01-prepare-server.md#create-mml-user) and start the service.
 
 ```bash
-mkdir -p media/secrets
+mkdir -p media/secrets media/livestream-key
+chmod 700 media/livestream-key
 sudo chown -R 1001:1001 media/
 sudo chown -R 1001:1001 media/records
 sudo chown -R 1001:1001 media/secrets
