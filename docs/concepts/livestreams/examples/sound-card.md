@@ -11,7 +11,7 @@ The mixing desk is connected by cable to a sound card or audio interface of the 
 
 - A Linux server with the sound card or USB audio interface connected.
 - A cable from an output of the mixing desk (e.g. aux, matrix or a recording output) to the input of the sound card. Line level, not the microphone input with phantom power.
-- The sound card passed into the Media container with a `docker-compose.override.yml`, see [Sound cards and virtual sound cards](../../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards):
+- The sound card passed into the Media container with a `docker-compose.override.yml`, see [Sound cards and virtual sound cards](../../../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards):
 
   ```yaml
   services:
@@ -48,7 +48,7 @@ Check on the server, that the sound card is found: `arecord -l` lists it, e.g. a
 Programs on the server, e.g. a media player or a translation software, play into a virtual sound card of PulseAudio or PipeWire, and MML takes its sound from the monitor of this sound card.
 
 1. Create a virtual sound card on the server as the user, who runs PulseAudio or PipeWire, e.g. `pactl load-module module-null-sink sink_name=mml`. To keep it after a restart, add `load-module module-null-sink sink_name=mml` to `~/.config/pulse/default.pa`, or the corresponding setting of PipeWire.
-2. Pass the socket of the sound server into the Media container and, with PulseAudio, its cookie, see [Sound cards and virtual sound cards](../../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards). Start Media again.
+2. Pass the socket of the sound server into the Media container and, with PulseAudio, its cookie, see [Sound cards and virtual sound cards](../../../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards). Start Media again.
 3. Let the program play into the virtual sound card, it is shown as an output like **Null Output**.
 4. In the admin app choose **Virtual sound card at the server**, the source `mml.monitor` (**Monitor of Null Output**) and the inputs, e.g. **Inputs 1+2 (stereo)**.
 5. **Test connection**, then **Apply** and start the livestream, if it is stopped.

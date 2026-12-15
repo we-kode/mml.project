@@ -9,7 +9,7 @@ Hardware encoders, streaming apps on phones and software like ffmpeg often send 
 
 ## You need
 
-- RTMP or SRT switched on in the deployment, see [Encoders sending with RTMP or SRT](../../setup/backend/07-media.md#encoders-sending-with-rtmp-or-srt):
+- RTMP or SRT switched on in the deployment, see [Encoders sending with RTMP or SRT](../../../setup/backend/07-media.md#encoders-sending-with-rtmp-or-srt):
 
   ```bash
   LIVESTREAM_RTMP=yes

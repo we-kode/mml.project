@@ -56,7 +56,7 @@ Listeners in the local network get real time, nothing is opened to the internet.
 The reverse proxy shares its TLS port: TLS connections reach the apps and the api as before, all other connections reach the media server. Listeners outside get real time over TCP on the port, which MML uses anyway.
 
 1. Set up [variant A](#variant-a-without-release).
-2. Make sure, that the reverse proxy terminates TLS itself (`PROXY_TLS=true`) and that MML is reachable from outside on port 443. See [Reverse proxy](../setup/backend/05-reverse-proxy.md#livestreams).
+2. Make sure, that the reverse proxy terminates TLS itself (`PROXY_TLS=true`) and that MML is reachable from outside on port 443. See [Reverse proxy](../../setup/backend/05-reverse-proxy.md#livestreams).
 3. Set in the `.env` file the public port of the proxy and add the domain of MML to `LIVESTREAM_HOSTS`:
 
    ```bash
@@ -185,9 +185,9 @@ Listeners in the local network reach MML over its public domain only, if the rou
 
 Docker Desktop on Windows and macOS is fine for trying out livestreams, but not for operation:
 
-- Sound cards of the computer can not be passed into the containers, see [Sound cards and virtual sound cards](../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards). Use OBS with WHIP or broadcast software with Icecast instead.
+- Sound cards of the computer can not be passed into the containers, see [Sound cards and virtual sound cards](../../setup/backend/07-media.md#sound-cards-and-virtual-sound-cards). Use OBS with WHIP or broadcast software with Icecast instead.
 - The containers run in a virtual machine. Check, that the published UDP port reaches the media server from other devices, and that the firewall of the computer allows it.
-- For operation use a Linux server, as in the [backend setup](../setup/backend/index.md).
+- For operation use a Linux server, as in the [backend setup](../../setup/backend/index.md).
 
 ## Typical problems
 

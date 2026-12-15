@@ -7,7 +7,7 @@ title: Livestreams
 
 Livestreams bring audio, and if wanted video, live to the apps: a service, a translation, a concert or a web radio. Listeners hear them in real time with a delay well below a second, as long as the network allows it. Otherwise the app switches by itself to a way with 1 to 3 seconds delay, without the listener noticing.
 
-Livestreams need Media 4.1.0 or later and the media server of the deployment, see [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams). Admins create and start them in the [admin app](../setup/administration-app.mdx#livestreams). Apps only see livestreams of their [groups](../concepts/groups.mdx).
+Livestreams need Media 4.1.0 or later and the media server of the deployment, see [Media server of the livestreams](../../setup/backend/07-media.md#media-server-of-the-livestreams). Admins create and start them in the [admin app](../../setup/administration-app.mdx#livestreams). Apps only see livestreams of their [groups](../groups.mdx).
 
 ## How a livestream reaches the listener
 
@@ -63,7 +63,7 @@ The apps show livestreams, which are live or ready, with a green and all others 
 - **Only for the groups of the livestream:** Every request to listen goes through Media. The app needs a valid token and must be in a group of the livestream, which must be started. Admins may always listen.
 - **Rights are taken away at once:** A listening session lasts only while the app holds its connection to the hub of MML. Removing the livestream from the groups of an app, deleting the app or stopping the livestream ends the session within seconds.
 - **Senders need their own credentials:** Sources sending to MML need the credentials for sending of exactly this livestream. Only a hash of the password is stored, the password is shown once.
-- **Credentials of sources stay on the server:** They are stored encrypted, only written by admins and never sent to an app. See [Livestreams in the Media setup](../setup/backend/07-media.md#livestreams).
+- **Credentials of sources stay on the server:** They are stored encrypted, only written by admins and never sent to an app. See [Livestreams in the Media setup](../../setup/backend/07-media.md#livestreams).
 - **Encrypted on every way outside:** Signalling and HLS run over HTTPS, the media of WebRTC are always encrypted with DTLS-SRTP, also in the local network. Only the traffic inside the docker network of the server is not encrypted.
 - **Little attack surface:** The api, RTSP and all unused servers of the media server stay in the docker network. From outside only the reverse proxy and the UDP port of the media are reachable, and the UDP port answers only to sessions, which were authorized before.
 - **Nothing is recorded:** The media server records nothing. A listener can still record what is played on the device, e.g. with a screen recording. This can not be prevented technically.
