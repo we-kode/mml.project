@@ -59,6 +59,17 @@ Genres, artists, albums and languages are taken from the current tags of the rec
 
 The download icon exports the period as **PDF report** with the key figures, the course, the top lists, the rising and falling entries, the newly discovered records and the genre shares, or as **CSV (Excel)** with all values. The CSV file is separated by semicolons and opens directly in Excel.
 
+## Devices
+
+The section **Devices** of the statistics shows:
+
+- **Registered devices**: all devices registered now.
+- **Active devices**: devices, which contacted the server within the last 30 days.
+- **Newly registered** and **Deleted** devices in the period; deletions are split into **Deleted by the administrator** and **Registration removed in the app**.
+- A course of the registered devices and of the devices active on the day, and bars of the registered and deleted devices per day, or per year.
+
+Identity stores for every registration, deletion and first use of the app on a day one row with the day and the kind only, without the device. Registrations of devices registered before 4.1.0 are taken from their registration date; deletions and active devices per day are counted from the update on, the section shows since when. Clients are not deleted automatically for inactivity.
+
 ## Online status
 
 The client list of the admin app shows the device icon of online devices in the success color and **Online** or, with a small animated equalizer, **Listening** instead of the last activity, and filters the online devices with the tag **Online**. What a device plays is not sent. Identity sends every change at once to the open admin apps over the socket `/hub/client/status`, so the list and the statistics update without reloading.
@@ -76,5 +87,9 @@ If the GDPR applies to your instance, e.g. for an association, describe them in 
 > **Online status.** While the app is open or plays something, it tells the server every 30 seconds that it is online and whether it is playing something, but not what. The administrators see this status in the list of devices. It is kept only in the memory of the server and expires 90 seconds after the last message. You can turn it off in the settings of the app.
 >
 > **Backup of favorites and settings.** The app stores a copy of your favorites and of the settings categories you choose, e.g. theme, language and list view, on the server, so an administrator can move them to your new device. The administrators cannot see the content. The copy is deleted when you turn the backup off in the settings of the app or when your device is removed.
+>
+> **Device statistics.** The server counts per day how many devices were registered, deleted and used the app, without storing which device.
+>
+> **Your data.** In the settings of the app under **Info → My stored data** you see the data the server stores about your device and export a copy. When you remove the registration, the server deletes the data of your device.
 
 Adapt the retentions to your settings.
