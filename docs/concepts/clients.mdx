@@ -11,7 +11,7 @@ Clients are devices registered and authorized to listen to **your** [records](./
 
 First of all one client needs to be regsitered by scanning the qr code in the admin app. The [admin](./admins) can assign [groups](./groups) to the client before saving.
 
-If a client with a similar name exists, e.g. the old device of the user, the admin app shows it before saving. **Assume data and delete** gives the new client the groups, the backed up [offline playlists](./offline_playlists#move-playlists-to-a-new-device) and the backed up [personal settings](#settings-backup) of the old client and deletes the old client.
+If a client with a similar name exists, e.g. the old device of the user, the admin app shows it before saving. **Assume data and delete** gives the new client the groups, the backed up [offline playlists](./offline_playlists#move-playlists-to-a-new-device) and the backed up [personal settings](#settings-backup) of the old client and deletes the old client. **Assume data** copies the same data, but keeps the old client, e.g. when a second device is registered. Both clients are independent afterwards.
 
 Information which are collected are the _first name, name and model of device_. Furthermore the admin see the _last activity timestamp_ of one client.
 
@@ -19,7 +19,13 @@ Clients can be managed in the admin app by clicking on one of them. Multiple cli
 
 The admin app shows whether a client is online and listening right now and filters the online clients with the tag **Online**, see [Online status](./statistics#online-status).
 
-Clients can remove their registration at any time in the settings of the mobile app. On performing this action the client will be removed from server.
+Clients can remove their registration at any time in the settings of the mobile app. On performing this action the client will be removed from server. Identity deletes the client with its tokens and Media deletes its backed up playlists and settings and the share links it created, and removes it from the recipients of announcements. The same happens, when the admin deletes a client. Without connection to the server the app deletes only the data on the device; the admin deletes the client on the server later.
+
+## Stored data
+
+**Settings → Info → My stored data** in the mobile app shows a summary of the data the server stores about the device: name, device, registration date and last activity from Identity, and the backed up playlists, settings, active share links and announcements addressed to the device from Media. **Export** shares a complete copy as JSON file with the share function of the platform, e.g. for a request under article 15 GDPR. The copy also contains the groups of the device, which grant access to records. The listening statistics and the device statistics are anonymous and contain no data of the device; the online status is kept in memory only.
+
+Each service answers at most 3 requests of a client in 10 minutes, above the limit with `429 Too Many Requests`. If only one service answers, the app shows and exports its part with a notice.
 
 ## Settings backup
 
