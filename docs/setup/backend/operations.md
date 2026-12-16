@@ -134,9 +134,9 @@ Each device with a current app moves to `mml.example.com` on its next start. New
 
 ## Update database
 
-Use a fixed version of the postgres docker image in `POSTRES_VERSION` and not the `latest` tag, so postgres is only updated when you decide to.
+The database image is set in `POSTGRES_IMAGE`, by default `pgvector/pgvector:pg18`. Its tag fixes the major version, so postgres is only updated to a new major version when you decide to.
 
-- **Minor version**, e.g. `18.5` to `18.6`: Set the new version in `~/medialib/.env` and run `sudo docker compose up -d wekode.mml.db`. The data stays compatible.
+- **Minor version**, e.g. `18.5` to `18.6`: Pull the image again with `sudo docker compose pull wekode.mml.db` and run `sudo docker compose up -d wekode.mml.db`. The data stays compatible. With an own image, e.g. `postgres:18.5`, set the new version in `~/medialib/.env` first.
 - **Major version**, e.g. `17.6` to `18.1`: The new version can not start with the data of the old one. Dump the databases with the old version and import them into the new version as described below.
 
 The examples use the paths of [step 3](./03-database.md) and the default database names `identity` and `media`. Run all commands in `~/medialib`.
@@ -182,7 +182,7 @@ sudo chown 1001:1001 db/data
 
 ### 4. Start the new version
 
-Set the new version in `~/medialib/.env`, e.g. `POSTRES_VERSION=18.1`, and start the database. Postgres initializes the empty data folder and the [initial scripts](./03-database.md#database-inital-scripts) create the empty databases and users of `db/config`.
+Set the new version in `~/medialib/.env`, e.g. `POSTGRES_IMAGE=pgvector/pgvector:pg19`, and start the database. Postgres initializes the empty data folder and the [initial scripts](./03-database.md#database-inital-scripts) create the empty databases and users of `db/config`.
 
 ```bash
 sudo docker compose up -d wekode.mml.db

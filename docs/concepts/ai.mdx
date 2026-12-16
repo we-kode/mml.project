@@ -1,0 +1,118 @@
+---
+sidebar_position: 11
+---
+
+# AI processing
+
+Media can transcribe records, prepare the texts and generate titles. Clients then find records by phrases of their lyrics or speeches, read the text while listening and open similar records, e.g. other performances of the same song. The AI processing is optional and off by default.
+
+## What happens
+
+When a record is uploaded or received from a [partner instance](./federation), Media checks the genre of the record. If the genre is transcribed, a background job processes the record in these steps:
+
+1. **Transcription**: the audio is sent to the transcription API.
+2. **Preparation**: if the genre has a prompt, the chat model prepares the transcript with it and corrects spelling and grammar. Without prompt the record is only transcribed.
+3. **Title**: if title generation is on, the record belongs to this instance and its title was taken from the file name, because the file had no title tag, the chat model creates **one** title of at most 7 words from the content. A title changed by an admin is never replaced. The new title is sent to partner instances like any other change.
+4. **Search index**: if the semantic search is available, the text is embedded for the semantic search.
+
+The upload does not wait for the job. An ffmpeg call, which does not finish within 30 minutes, is stopped, so a broken file does not block the following jobs. Jobs survive restarts and are retried with growing delays (1, 4, 16 and 64 minutes); after 5 failed attempts or an error that a retry cannot fix, e.g. a wrong API key, the job fails and the admin retries it in the admin app. Records are processed one after another: each record runs through all steps before the next one starts. New jobs start at once, Media wakes the processing when jobs are added; jobs due again after a failure are found within a minute. With **Transcribe and prepare in parallel** one record is transcribed while another one is prepared; switch it on only if transcription and chat model do not share one GPU. With **Process step by step** all waiting records are transcribed first, then prepared, then titled and embedded, so a local server, which cannot keep all models in memory, loads each model less often; the first results come later.
+
+Transcripts are **not** synchronized with partner instances. Every instance transcribes the records it receives itself with its own settings. When a record is deleted, locally or by its owner, its transcript, its search index and its job are deleted with it.
+
+## Providers
+
+Media supports only OpenAI compatible APIs, e.g. OpenAI, [vLLM](https://docs.vllm.ai/), [Ollama](https://ollama.com/), [LocalAI](https://localai.io/) or [speaches](https://speaches.ai/) for faster-whisper models. Three APIs are configured, each with base URL, model and optional API key:
+
+| API | Endpoint | Used for |
+| --- | --- | --- |
+| Transcription | `POST {base}/v1/audio/transcriptions` | Speech to text |
+| Chat | `POST {base}/v1/chat/completions` | Preparation and title |
+| Embedding | `POST {base}/v1/embeddings` | Semantic search and similar records |
+
+The base URL is entered with or without `/v1`, e.g. `http://192.168.1.5:8000`. Servers in the network of the server can be used. `localhost`, loopback addresses and the services of the deployment (`wekode.mml.*`) are not allowed, because inside the container they point to Media itself or to internal services; use the address of the host instead, e.g. its LAN address or `host.docker.internal`. Errors of an API show only the status and the error message of the API, never other content of its answer. API keys are stored encrypted and are never shown again; the admin app shows only whether a key is stored.
+
+:::caution Privacy
+The audio and the texts of the records are sent to the configured APIs. With a cloud provider they leave your server. Use local models, if the records must not leave your network, and describe the processing in your privacy policy.
+:::
+
+### Reasoning
+
+Models handle reasoning differently, so the admin chooses how it is sent:
+
+- **Model default**: nothing is sent.
+- **Effort level**: `reasoning_effort` with one of `none`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Not every model supports every level.
+- **Thinking on/off**: `chat_template_kwargs.enable_thinking` for models, which only switch thinking on or off, e.g. Qwen3 on vLLM.
+
+**Test connection** sends a small request with the entered values, before they are saved, and shows the result in the dialog: the error of the API, e.g. an unsupported level, or a note that the API is reachable but the provider limits the requests at the moment (HTTP 429, common with free models). An empty API key field tests with the stored key. If the API answers 404 without an error message, the result names the called URL, so a wrong base URL is visible.
+
+## Long recordings
+
+The transcription APIs accept at most 25 MB per file. Media splits the audio into mono segments of at most 10 minutes. It cuts at a silence near the end of a segment; without silence the segments overlap by 3 seconds and the repeated words are removed. Each segment is transcribed with the end of the previous text, so the transcription continues instead of starting anew.
+
+The chat model has a limited context window, which is set in **Context window**. Media sends no output limit, a text is never cut off:
+
+- A text that fits into the context is prepared in one request.
+- A longer text is processed in parts. First Media builds an outline of the whole recording part by part: the kind of work, its structure, a recurring chorus, the line of thought. Every part is then prepared with this outline and the end of the already prepared text, so one song or speech stays one work and is not treated as two.
+- Summaries, e.g. of speeches, collect notes of every part and combine them into one summary at the end.
+- If an answer is still cut off by the context window, Media discards it, splits the part in half and prepares both halves again. If even small parts do not fit, the job fails with a message to increase the context window.
+- Models sometimes leave out repeated parts, e.g. a chorus sung again, or repeat text already prepared. A formatted answer must contain at least 80 % and at most 115 % of the words of its part, plus a few words for section labels; otherwise the part is prepared again in halves. A small part the model still shortens or repeats is kept as transcribed, so no content is lost or doubled.
+- The title is generated once from the outline or the whole text, never per part.
+
+With reasoning switched on, a part of the context is reserved for the reasoning of the model.
+
+## Genres and prompts
+
+The page **AI** has the sections **Genres**, **Jobs** and **Templates**. Like the other lists of the admin app each has a filter field above the list and filter tags below it.
+
+**AI → Genres** lists all genres and the records without genre:
+
+- The switch on the right activates the transcription of the genre. Genres that are not transcribed are left out.
+- Tapping a genre selects its **Preparation**: **Transcribe only**, a template or a **Custom prompt** of this genre.
+
+When the prompt of a transcribed genre changes, e.g. another template, a changed template or custom prompt, or a deleted template, the existing transcripts of the genre are prepared again without transcribing them again. **Transcribe only** removes earlier preparations. Transcripts changed by an admin are kept.
+
+**AI → Templates** lists the prompt templates; **+** adds one. The built-in templates are marked **Built-in** on the right and cannot be changed or deleted:
+
+| Template | Preparation |
+| --- | --- |
+| Song | Formats the lyrics into verses, chorus and bridge with labels, writes repeated choruses out. |
+| Poem | Formats the poem into stanzas and lines, leaves out announcements. |
+| Speech | Summarises the speech in the language in which it was given in the sections summary, common thread with ordered key points and quotes with the important statements verbatim. |
+
+Templates and custom prompts have one prompt field. The switch **Summarize text** above it selects how the answer is checked: switched off, the whole text is kept and only structured and corrected, e.g. lyrics and poems, and Media checks that nothing is left out or repeated. Switched on, the text is condensed, e.g. a speech into summary, common thread and quotes, and long recordings result in one summary. Every prompt gets fixed rules: answer in the language of the transcript, correct spelling and grammar without changing the meaning, invent nothing, add no title.
+
+## Transcripts in the admin app
+
+The record dialog has a **Transcript** button. It shows the prepared and the original text, both can be edited and saved. Text is selected by dragging with the mouse. The PDF button exports the prepared text, or the original text if none is prepared, as formatted PDF: section labels such as `[Chorus]` become headings, also when text follows them on the same line, lines starting with `>` quotes and lines starting with `-` list points. Admins can also enter the text of a record without transcript. A transcript changed by an admin is never replaced by the automatic processing; **Process again** asks before it replaces the changes.
+
+In the record list **Transcribe** transcribes and prepares the selected records again, also records of genres that are not transcribed; transcripts changed by an admin are kept.
+
+**AI → Jobs** shows the pending, running and failed jobs with their error and the number of failed attempts and updates itself every few seconds. A running job shows its step and the progress of the step in percent. The buttons on the right cancel a job, which keeps the transcript created so far, and start a failed job again. The filter tag **Failed only** hides the other jobs. The button next to the filter field, **Process existing records**, creates jobs for all records of transcribed genres, which have no transcript yet.
+
+## Search and similar records
+
+The search of the apps finds records by their title and by the words of their transcript. With the semantic search also questions and paraphrases find records, e.g. "what was said about forgiveness". The results keep the order of the list.
+
+The semantic search needs the PostgreSQL extension [pgvector](https://github.com/pgvector/pgvector), which the default database image of the deployment contains, and a configured embedding API. Without pgvector or without embedding API no vectors are created, everything else works and the admin app shows a hint about pgvector.
+
+Embeddings belong to their embedding model. When the embedding API or model changes, all embeddings are removed and every transcribed record is embedded again with the new model. Media also checks on start and every hour, whether transcribed records lack embeddings of the configured model, e.g. after pgvector was enabled later or an embedding failed, and embeds them. Until then the semantic search finds only the records already embedded with the current model.
+
+Search texts of at least two words are searched semantically, single words by the full-text search only. If the embedding API does not answer within 3 seconds or fails, the search continues without semantic hits and does not ask the API again for a minute.
+
+Storage of the search index, estimated for 1000 records per year: about 0.2 to 0.3 GB per year for records of 30 minutes on average and about 25 MB for songs of 4 minutes, with an embedding model of 1024 dimensions. This is less than 1 % of the storage of the audio.
+
+The player of the mobile app shows **Show text**, if the record has a transcript, and **Similar records**: other versions of the same title first, then records whose texts are at least 85 % similar (cosine similarity of their embeddings). Similar records by title are also shown while the AI processing is disabled. The same buttons appear in the app bar of the record list, when exactly one record is selected, so the text and similar records are shown without playing the record. The text can be shared from its view. In the admin app the record dialog has a **Similar records** button; tapping a similar record opens it. The exported PDF of a transcript shows only the title of the record above the text.
+
+## Settings
+
+| Setting | Meaning |
+| --- | --- |
+| Enable AI processing | Processes records of transcribed genres. Without it, no jobs are processed and the **AI** page is hidden. |
+| Generate titles | Replaces titles taken from the file name. Records indexed before this version are treated as having a title. |
+| Transcribe and prepare in parallel | Transcribes one record while another one is prepared. Off by default, because a transcription and a chat model on the same GPU slow each other down. |
+| Process step by step | Processes all waiting records step by step instead of record by record, so a local server switches its models less often. Off by default. |
+| Language | Optional language code for the transcription, e.g. `de`. |
+| Context window | Context window of the chat model in tokens, 2048 to 2000000. |
+| Minimum similarity | Minimum cosine similarity of semantic search hits and similar records, 0.05 to 0.95. |
+
+The settings are stored with `POST /api/v2.0/media/ai/settings` and are not changed by the general settings endpoint.

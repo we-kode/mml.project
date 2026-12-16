@@ -14,6 +14,7 @@ sidebar_position: 0
 
 ### New features
 
+- The initial script of the media database enables the extension `vector`, if the image offers it. See [Database](../setup/backend/03-database.md#update-env-file-and-start-service).
 - The reverse proxy serves the privacy policy at `/privacy` and the legal information at `/legal` as static pages from `CONF_TEMPLATE/staticfiles`. Before, the proxy forwarded these paths to Media, which answered with `401`, so the mobile app 3.0.9 showed an error instead of the privacy policy. A missing page answers with `404`.
 - The database and the message bus have healthchecks. Identity and Media start only when both accept connections. Before, they could start too early and restarted until the database and the message bus were ready.
 - The new service `wekode.mml.mediamtx` (MediaMTX 1.22.1, pinned by digest) delivers livestreams with WebRTC in real time and with low latency HLS as fallback. It is only started with `COMPOSE_PROFILES=livestreams`. It runs read only, without capabilities, with a memory limit (`MEDIAMTX_MEMORY`) and in its own network `wekode.mml.livestream`, which it only shares with Media and the reverse proxy, so it can not reach the database, the cache, the message bus or Identity. Only the UDP port `LIVESTREAM_UDP_PORT` (default 8189) is published, its api, RTSP and the other servers stay in the docker network or are switched off. The reverse proxy forwards only WHEP and WHIP of livestreams (`/livestream/webrtc/live/{id}/whep|whip`) and their HLS (`/livestream/hls/live/{id}/`), answers all other paths below `/livestream/` with `404`, sets `Secure`, `HttpOnly` and `SameSite=Strict` on the cookies of HLS, does not log HLS requests and allows `PATCH`. The shared TLS port limits connections to 20 per address. `LIVESTREAM_RTMP` and `LIVESTREAM_SRT` let encoders send with RTMP or SRT, both are off by default. The reverse proxy forwards `PUT /livestream/ingest/{id}` of broadcast software without buffering. `LIVESTREAM_TCP_PORT` shares the TLS port of the proxy with the media of livestreams, so listeners outside get real time without an additional port forwarding. See [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams) and [Reverse proxy](../setup/backend/05-reverse-proxy.md#livestreams).
@@ -21,6 +22,7 @@ sidebar_position: 0
 ### Breaking changes
 
 - `docker-compose.yml`, `default.conf.template` and `15-mml-listen.sh` have to be copied, see step 10 of the upgrade. With livestreams `LIVESTREAM_HOSTS` is required, the media server does not start without it.
+- The database runs the image `pgvector/pgvector:pg18` by default, PostgreSQL 18 with the extension pgvector for the semantic search. `POSTRES_VERSION` is no longer used, the image is set in the new variable `POSTGRES_IMAGE`. A database with another major version does not start with the new default, set `POSTGRES_IMAGE` to the matching image, see step 12 of the upgrade.
 
 ### Bug fixes
 
@@ -30,6 +32,7 @@ sidebar_position: 0
 
 ### New features
 
+- Optional AI processing of records: transcription, preparation with a prompt per genre, one generated title of at most 7 words for records titled by their file name, full-text search in transcripts and, with pgvector, semantic search and similar records. Only OpenAI compatible APIs are used (`/v1/audio/transcriptions`, `/v1/chat/completions`, `/v1/embeddings`). Long recordings are split into segments and prepared in parts with an outline of the whole recording, answers are never limited. New endpoints of admins: `GET`/`POST /api/v2.0/media/ai/settings` (API keys only written and stored encrypted), `POST /api/v2.0/media/ai/test/{transcription|chat|embedding}` (tests the settings in the body before they are saved), `GET`/`POST /api/v2.0/media/ai/templates`, `DELETE /api/v2.0/media/ai/templates/{id}`, `GET`/`POST /api/v2.0/media/ai/genres`, `POST /api/v2.0/media/ai/jobs` (body with `failedOnly`, `filter`, `skip` and `take`), `POST /api/v2.0/media/ai/jobs/{recordId}/retry`, `DELETE /api/v2.0/media/ai/jobs/{recordId}` (cancels a pending or running job), `POST /api/v2.0/media/ai/backfill`, `POST /api/v2.0/media/ai/reprocess` and `PUT /api/v2.0/media/record/{id}/transcript`. New endpoints of clients and admins: `GET /api/v2.0/media/ai/status`, `GET /api/v2.0/media/record/{id}/transcript` and `GET /api/v2.0/media/record/{id}/similar`. Records return `hasTranscript`. The search of `record/list` and `record/listFolder` also finds the words of transcripts and semantic matches. Settings starting with `Ai` are no longer read or written by `/api/v2.0/media/settings/{key}`. Transcripts are not sent to partner instances. The migration adds the tables `record_transcripts`, `ai_jobs`, `ai_prompt_templates`, `ai_genre_settings` and the column `title_from_file_name` of `records` and runs automatically on start; the table `record_embeddings` is created on start, if the database offers pgvector. See [AI processing](../concepts/ai.mdx).
 - On start, the log shows `'TLS:Cert' configured. Listening on https.`, if a certificate is configured. Without a certificate it still shows that the service listens on http.
 
 - Share links can allow listening to their records in the browser. The share page then shows a **Listen** button, which opens one player with a list of the records and their titles. The titles are only loaded on **Listen**, the page itself contains none. **Listen** uses up a single-use link; afterwards only the open page can play its records. If clients may not choose the link settings, the new client setting of the admin app applies. It is off after the update and on for new installations. New links of admins and of clients who choose the settings themselves can only be downloaded, if they are created with an older app. The migration adds the columns `allow_listening` and `listen_grant_hash` to `share_links` and runs automatically on start. See [Download links](../concepts/sharing.mdx#download-links).
@@ -62,6 +65,7 @@ sidebar_position: 0
 - Stopping or changing a livestream no longer shows `Broken pipe` or `400 Bad Request` as last error. Media stops the publisher of the source before it removes the path from the media server and starts it only after the path is configured. The last error of a source disappears, once the source runs again for a minute.
 - `https` sources of livestreams need root certificates in the certs folder. The folder mounted to `/etc/ssl/certs` replaces the root certificates of the images, without them every public `https` source failed with **Source not reachable**. Copy the trust store of the server, e.g. `/etc/ssl/certs/ca-certificates.crt`, into the certs folder, see [Trusted root certificates](../setup/backend/02-certificates-and-keys.md#trusted-root-certificates).
 - Internet radios, which redirect to their stream, are reachable. Media follows up to 5 redirects of sources, only to `http` and `https` and to allowed hosts, and sends credentials only to the source itself.
+- **Next** and **Previous** of admins keep the search text and the filters. Before, the filters were added to the join of the languages and had no effect.
 - **Next** and **Previous** in the player follow the order of the list. Before, records with the same date, e.g. from a date tag without time, were ordered differently in the list and in the player, so the player could skip records or jump to another day. The list also keeps this order across its pages.
 
 - A restart or short outage of PostgreSQL or RabbitMQ no longer crashes the services. Database requests are retried up to 3 times; changes made in one transaction, such as saving an uploaded record, are not retried and fail as a whole. If the outage lasts longer, the request answers with `503 Service Unavailable` and `Retry-After: 5` instead of `500`. See [Outages of the database or the message bus](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
@@ -88,6 +92,7 @@ sidebar_position: 0
 
 ### New features
 
+- **Settings → AI processing** enables the AI processing and title generation and sets the transcription, chat and embedding APIs with a connection test of the entered values, whose result is shown in the dialog, the context window and the reasoning (model default, effort level or thinking on/off). The page **AI**, shown only while the AI processing is enabled, has the lists **Genres**, **Jobs** (updated live with step and progress of running jobs, cancel and retry) and **Templates** with filter field and filter tags like the other lists: it sets per genre whether it is transcribed and with which prompt, manages prompt templates and shows the jobs. The record dialog shows and edits the transcript and exports it as formatted PDF. The record list transcribes selected records with **Transcribe**, the record dialog shows similar records. Needs Media 4.1.0. See [AI processing](../concepts/ai.mdx).
 - **Livestreams** show their state, listeners and level live and are started and stopped in the list. The dialog sets the source type with help and expected delay, credentials only written, a connection test, which names the cause and a hint, if it fails, the channel of a channel server from a list, which loads while scrolling, credentials for sending with the addresses for OBS, BUTT, RTMP and SRT, the state of the source and listening in real time. The statistics show the usage of the livestreams. Long times and large numbers in the statistics are shortened, the exact value is in the tooltip and the export. Needs Media 4.1.0, older servers show a hint. See [Livestreams](../setup/administration-app.mdx#livestreams).
 - **Settings → Appearance** sets the mode (System, Light, Dark), the colors (Default, system colors or one of twelve palettes) and the language (system, German, English, Russian or Ukrainian with flags). The app uses the colors of the WeKoDe design system by default. See [Appearance and language](../concepts/appearance.mdx).
 - The app is available in Ukrainian.
@@ -129,6 +134,7 @@ sidebar_position: 0
 
 ### New features
 
+- The player shows **Show text** for records with a transcript and **Similar records**, e.g. other performances of the same song. Both are also shown in the app bar for a single selected record, without playing it, and the text can be shared. The search also finds records by the words of their text. Needs Media 4.1.0. See [AI processing](../concepts/ai.mdx#search-and-similar-records).
 - **Settings → Appearance** sets the mode (System, Light, Dark), the colors (Default, system colors or one of twelve palettes) and the language (system, German, English, Russian or Ukrainian with flags). The app uses the colors of the WeKoDe design system by default. See [Appearance and language](../concepts/appearance.mdx).
 - The app is available in Ukrainian.
 - Animations use the colors of the chosen palette.
@@ -178,10 +184,12 @@ sidebar_position: 0
 
 ### New features
 
+- Two records have texts, the search finds the words of their texts and the player shows similar records.
 - The demo backend serves four livestreams: one online with sound, one online with silence, one offline and one with video. The app plays them over HLS and shows their loudness, real time with WebRTC is not part of the demo. See the README of [mml.demo](https://github.com/we-kode/mml.demo).
 
 ## Documentation
 
+- The new page [AI processing](../concepts/ai.mdx) describes the transcription, the preparation of long recordings, genres and prompts, the search and the privacy of the AI processing.
 - The new section [Livestreams](../concepts/livestreams/index.mdx) describes the source types, their delays, the states and the security of livestreams, how listeners in the local network and outside receive them in real time, with variants with and without port forwarding and their tests, see [Livestreams in the network](../concepts/livestreams/network.mdx), and complete examples for internet radio, BUTT, OBS, encoders with RTMP or SRT, IP cameras, sound cards, WebRTC sources and channels of ECG-Stream.
 
 ## Upgrade from 4.0.2
@@ -216,6 +224,21 @@ sudo chown 1001:1001 media/livestream-key
 
 10. Copy the new `docker-compose.yml`, the folder `mediamtx` and the new `default.conf.template` and `15-mml-listen.sh` of the reverse proxy. To offer livestreams, set `COMPOSE_PROFILES=livestreams` and `LIVESTREAM_HOSTS` in `.env` to the LAN address of the host and, for listening from outside, its public address or domain. Open the UDP port `LIVESTREAM_UDP_PORT` (default 8189) in the firewall of the host. For real time from outside, forward it in the router or set `LIVESTREAM_TCP_PORT`. See [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams) and [Livestreams in the network](../concepts/livestreams/network.mdx).
 11. For livestreams from `https` sources, copy the root certificates of the server into the certs folder, e.g. `cp /etc/ssl/certs/ca-certificates.crt ~/medialib/certs/`, and restart Media. See [Trusted root certificates](../setup/backend/02-certificates-and-keys.md#trusted-root-certificates).
+
+12. Required: the database image changes to `pgvector/pgvector:pg18`. Check the major version of your data and remove `POSTRES_VERSION` from `.env`:
+
+```bash
+cat db/data/PG_VERSION
+```
+
+   If it shows `18`, nothing else is needed. Otherwise set `POSTGRES_IMAGE=pgvector/pgvector:pg<version>`, e.g. `pgvector/pgvector:pg17`, or keep a plain image without semantic search, e.g. `POSTGRES_IMAGE=postgres:17.6`. After the update, enable the extension once as root database user, because the media user may not create it:
+
+```bash
+sudo docker compose up -d wekode.mml.db
+sudo docker exec -it wekode.mml.db psql -U <root db user> -d media -c "CREATE EXTENSION IF NOT EXISTS vector;"
+```
+
+13. To use the AI processing, configure it in the admin app, see [AI processing](../concepts/ai.mdx). Describe it in your privacy policy, if audio or texts are sent to a cloud provider.
 
 Pull and recreate the services to update Identity and Media.
 
