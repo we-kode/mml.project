@@ -42,6 +42,7 @@
 - [Sharing](https://we-kode.github.io/mml.project/concepts/sharing): Links to searches and playbacks, download links and continuing the last playback.
 - [Appearance and language](https://we-kode.github.io/mml.project/concepts/appearance): Mode, color palettes and language of the apps.
 - [Statistics](https://we-kode.github.io/mml.project/concepts/statistics): Anonymous listening statistics, their retention and export, and the online status of the clients.
+- [AI processing](https://we-kode.github.io/mml.project/concepts/ai): Transcription, preparation with genre prompts, title generation, full-text and semantic search, similar records and transcripts in the apps.
 
 ## Livestreams
 

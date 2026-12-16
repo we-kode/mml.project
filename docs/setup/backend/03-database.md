@@ -64,12 +64,14 @@ MEDIA_PW=media
 ## Update .env file and start service
 Update the required values in the `~/medialib/.env` file.
 
-```bash {7,9,11,13,15,17}
+```bash {9,11,13,15,17,19}
 cat .env
 
 ## db configuration section
-## The docker tag to be used.
-# POSTRES_VERSION=latest
+## The docker image of PostgreSQL. The default contains the extension pgvector, which the semantic search of transcripts needs.
+## The major version must match the existing data (see PG_VERSION in PGDATA_VOL), e.g. pgvector/pgvector:pg17.
+## Without semantic search a plain PostgreSQL image can be used, e.g. postgres:18.
+# POSTGRES_IMAGE=pgvector/pgvector:pg18
 ## Path to the file on host where the root user credentials are stored.
 SECRETS_VOL=/home/mml/medialib/db/secrets
 ## Path to the file on host where the root user password is stored.
@@ -85,7 +87,7 @@ DB_CONFIG_VOL=/home/mml/medialib/db/config
 ```
 
 :::tip
-Set `POSTRES_VERSION` to a fixed version, e.g. `18.6`, instead of `latest`. A new major version of postgres can not start with the data of the old one. See [Update database](./operations.md#update-database) on how to update postgres later.
+The default image `pgvector/pgvector:pg18` is PostgreSQL 18 with the extension [pgvector](https://github.com/pgvector/pgvector), which the [semantic search](../../concepts/ai.mdx#search-and-similar-records) needs. The initial script of the media database enables the extension, if the image offers it. To use another image, set `POSTGRES_IMAGE`, e.g. `postgres:18.6` without semantic search. A new major version of postgres can not start with the data of the old one. See [Update database](./operations.md#update-database) on how to update postgres later.
 :::
 
 Set user rights of the folder to the [docker user](./01-prepare-server.md#create-mml-user) and start the database service.
@@ -105,7 +107,7 @@ sudo docker compose logs wekode.mml.db | grep "ready to accept connections"
 The container is running and the log contains `database system is ready to accept connections`. After some seconds `ps` shows the container as `(healthy)`. Identity and Media wait for it on start.
 
 :::tip Update postgres
-Set a fixed version in `POSTRES_VERSION` instead of `latest`. A new major version of postgres cannot read the data of the old one. Follow [Update database](./operations.md#update-database) before you change the version.
+Keep the major version of `POSTGRES_IMAGE`, e.g. `pg18`. A new major version of postgres cannot read the data of the old one. Follow [Update database](./operations.md#update-database) before you change it.
 :::
 
 **Next:** [Step 4: Cache and message bus](./04-cache-and-message-bus.md)
