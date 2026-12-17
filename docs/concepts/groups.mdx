@@ -17,6 +17,12 @@ Groups can be managed in the admin app. A group can be marked as _default_. Defa
 
 When a group is deleted, [announcements](./announcements) which were only shown to this group are deleted as well.
 
+## Hide groups in the app
+
+A client in two or more groups can hide groups in the mobile app with **Settings → Records → Groups**. Records and livestreams of hidden groups are not shown in the record list, the folder view, Android Auto and the livestream list, unless they belong to another visible group of the client as well. Favorites, offline playlists, similar records and shared links are not affected. At least one group stays visible. The choice is stored on the device and backed up with the category **List view** of the [settings backup](./clients#settings-backup); groups the client is no longer in are removed from it.
+
+Hiding is a view filter of the user, not a permission: the app sends the hidden groups with `excludedGroups` in the body of `record/list` and `record/listFolder` and in the query of `livestream/list`, and the server still only returns records of the groups of the client. Apps load the names of their groups with `GET /api/v2.0/media/group/mine`. Servers without this endpoint answer with `404` and the app offers no groups to hide.
+
 :::caution Update time
 If an admin removes groups or assigns them to a client the change will take effect in abaout an hour.
 :::
