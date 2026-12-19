@@ -56,6 +56,8 @@ sidebar_position: 0
 - Clients hide records and livestreams of their groups: `record/list` and `record/listFolder` accept `excludedGroups` in the body and `livestream/list` in the query. A record stays visible while it is in another group of the client; admins are not filtered. New endpoint of clients: `GET /api/v2.0/media/group/mine` returns the groups of the client. See [Hide groups in the app](../concepts/groups.mdx#hide-groups-in-the-app).
 - Selection filters can be inverted: the filter of `record/list`, `record/listFolder` and the player navigation accepts the list `inverted` with the names of the filters, which return the records matching none of their values, records without the tag included: `artists`, `genres`, `albums`, `languages` (each including its names), `groups`, `instances` and `syncStates`. `GET /api/v2.0/media/federation/audit` accepts `inverted` with `status`, `action`, `direction` and `instance`, and `POST /api/v2.0/identity/client/list` with `groups`. Shared searches keep the inverted tags in `exclude`. See [Records](../concepts/records.mdx).
 - Identity counts registrations, deletions (by the admin or by the client) and the clients using the app per day without storing the client. Admins load them with `GET /api/v2.0/identity/client/statistics?from=&to=` (at most 3660 days). The migration adds the table `client_activity`, fills it with the registration dates of the existing clients and runs automatically on start. See [Devices](../concepts/statistics.mdx#devices).
+- Admins have [roles with permissions](../concepts/admins.mdx#roles-and-permissions). Every endpoint for admins requires a permission, otherwise it answers with `403`. Withdrawn permissions and deleted admins take effect immediately. New endpoints: `GET`, `POST /api/v1.0/identity/role`, `GET`, `POST /api/v1.0/identity/role/{id}`, `POST /api/v1.0/identity/role/deleteList`, `GET /api/v1.0/identity/role/catalog` (permissions and the permissions they require) and `GET /api/v1.0/identity/user/permissions` (permissions of the logged in admin). `POST /api/v1.0/identity/user/create` and `POST /api/v1.0/identity/user/{id}` accept the ids of the `roles`, without them the roles are kept. Media loads the permissions from Identity and discards them with the new event `AdminPermissionsChanged` (`WeKoDe.MML.Messages` 1.5.0).
+- Identity stores the [personal settings](../concepts/admins.mdx#personal-settings) of admins: `GET`, `PUT` and `DELETE /api/v1.0/identity/user/settings` with a json object of simple values of at most 16 KB. The migration adds the table `admin_setting` and runs automatically on start.
 
 ### Bug fixes
 
@@ -114,6 +116,8 @@ sidebar_position: 0
 - **Assume data** in the check of similar clients during the registration copies the groups, the backed up playlists and settings of the similar client to the new device and keeps the similar client. Both devices are independent afterwards. See [Clients](../concepts/clients.mdx).
 - **Statistics** shows the section **Devices** with the registered and active devices, the newly registered and the deleted devices (by the admin or by the user) and their course. Needs Identity 4.1.0. See [Devices](../concepts/statistics.mdx#devices).
 - Listening clients show an animated waveform instead of the bars, which looked like the statistics icon.
+- The new tab **Roles** manages [roles with permissions](../concepts/admins.mdx#roles-and-permissions), the dialog of an admin assigns them. The app hides everything the admin may not use. With Identity before 4.1.0 every admin may do everything and the tab is hidden.
+- Mode, colors, language, folder view, cache duration and the defaults for share links are stored on the server and loaded with the login. See [Personal settings](../concepts/admins.mdx#personal-settings).
 
 ### Bug fixes
 
@@ -246,6 +250,7 @@ sudo docker exec -it wekode.mml.db psql -U <root db user> -d media -c "CREATE EX
 ```
 
 13. To use the AI processing, configure it in the admin app, see [AI processing](../concepts/ai.mdx). Describe it in your privacy policy, if audio or texts are sent to a cloud provider.
+14. Update Identity and Media together. All existing admins become superadmins, so nothing changes for them. Afterwards create roles and assign them, see [Roles and permissions](../concepts/admins.mdx#roles-and-permissions). Update the admin app of admins with restricted roles, older versions show functions, which the server rejects.
 
 Pull and recreate the services to update Identity and Media.
 

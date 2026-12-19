@@ -7,7 +7,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 # Admins
 
-Admin users are users which can access the admin app and uplaod and manage [records](./records), [clients](./clients), [groups](./groups) and other admins.
+Admin users are users which can access the admin app and upload and manage [records](./records), [clients](./clients), [groups](./groups) and other admins. Their [roles](#roles-and-permissions) define what they may do.
 
 :::caution At least one admin
 At startup no admin exists. You have to [create the first admin](../setup/backend/start-and-first-admin#create-first-admin-client-and-user) with the cli of the identity service. At least one admin must exists to login with the admin app.
@@ -22,6 +22,60 @@ At startup no admin exists. You have to [create the first admin](../setup/backen
   }}
 />
 
+## Roles and permissions
+
+Permissions are granted to roles and roles are assigned to admins. An admin can have several roles, the permissions of all roles add up. Roles are managed in the admin app in the tab **Roles** and assigned in the tab **Admins**: in the dialog of an admin or directly in the list. The list shows the roles of every admin; the pen next to the filter makes them selectable, if you may assign roles. Own roles and, without being a superadmin, the roles of admins with full access stay locked.
+
+A role has either **Full access**, which includes the permissions of future versions, or single permissions:
+
+| Area | Permissions |
+| --- | --- |
+| Records | View, upload, edit, delete, assign groups, lock, synchronize |
+| Transcripts | View, edit, export |
+| Share | Create share links |
+| Groups | View, create, edit, delete |
+| Devices | View, register, edit, delete, assign groups, view statistics |
+| Livestreams | View, create, edit, delete, start and stop, manage credentials, assign groups |
+| Announcements | View, create, edit, delete, assign groups (and devices, if devices can be viewed) |
+| Share rules | View, create, edit, delete |
+| Statistics | View, export |
+| Synchronization | Instances: view, register, approve or reject, unlink, change address. Invitations: view, create, delete. Rules: view, create, edit, delete. Audit log: view, delete |
+| AI | Jobs: view, start, cancel, process again. Templates: view, create, edit, delete. Genres: view, edit |
+| Change global settings | Compression, upload validation, share settings, AI, retention of the audit log, storage, statistics |
+| Admins | View, create, edit, delete, assign roles |
+| Roles | View, create, edit, delete |
+
+- **Dependent permissions:** A permission, which is of no use without another one, includes it. Every permission of an area needs **View** of the area. Viewing transcripts and creating share links need viewing records, the statistics of the devices need viewing statistics, registering devices needs editing, deleting and assigning groups of devices, and creating or editing synchronization rules needs viewing the instances. The dialog selects required permissions and removes dependent ones; the server adds missing ones.
+- **Register** devices includes everything the registration offers: naming the device, assigning its groups and taking over the data of an old device or deleting it.
+- **Assign groups** does not need permissions for groups. An admin, who may not manage groups, can still assign them to records or devices.
+- Every admin may change the own name, password and [personal settings](#personal-settings), manage the own sessions and see the instance names. Lists for filters and assignments, e.g. groups and genres, and the global settings can be read by every admin, changing settings needs the permission.
+- Admins without **Assign groups** for records upload with the default groups only.
+- An admin without a role can only log in and use the personal settings.
+
+The server checks the permissions with every request. Withdrawn permissions and deleted admins take effect immediately, independent of the validity of the access token. Media keeps the permissions for at most one minute and discards them as soon as Identity reports a change over the message bus. If Identity cannot be reached, Media rejects requests of admins without known permissions. Connected sockets, which only send states to the admin app, stay open until they reconnect. The admin app hides functions without permission and updates them after a rejected request or a renewed login.
+
+:::note
+Exports of transcripts and statistics are created by the admin app from data the admin may read. Without the permission the app hides the export, but it cannot prevent copying the shown data.
+:::
+
+### Superadmin
+
+The role **Superadmin** has full access and can neither be changed nor deleted. At least one admin always has it.
+
+- The first admin created with the cli is a superadmin. With the update to 4.1.0 all existing admins become superadmins.
+- Only superadmins assign or withdraw this role, grant **Full access** to roles and change or delete admins and roles with full access.
+- Nobody can assign roles to oneself or delete the own account. Only superadmins can change the permissions of a role they have.
+
+:::caution
+Whoever may create or edit roles can grant every single permission to other admins. Grant the permissions for roles and **Assign roles** only to trusted admins.
+:::
+
+## Personal settings
+
+These settings are available to every admin without a permission. [Signed-in devices](#sessions) and the own name and password belong to them as well; everybody only sees and ends the own sessions.
+
+Mode, colors, language, folder view, cache duration and the defaults for share links are stored on the server for each admin. They are loaded with the login, so they follow the admin to other devices. The first login after the update stores the settings of the device. Several admins can share a device: a setting an admin never changed has its default, not the value of the previous admin. Identity deletes them together with the admin. The server address and the login stay on the device.
+
 ## Sessions
 
 Every login of an admin creates a session for this device. The admin app sends the operating system with its version and the app version with the login, e.g. `Windows 11 Pro 10.0 (Build 26300) (windows) · 4.1.0`, but not the name of the computer. Builds with a [storage namespace](../customize/administration-app.md#run-several-builds-on-one-computer) add the namespace.
@@ -31,6 +85,6 @@ Every login of an admin creates a session for this device. The admin app sends t
 - **Sign out on all devices** ends all sessions of the admin, including the own one.
 - Changing the password of an admin in the admin list or deleting an admin ends all sessions of this admin.
 
-An ended session can no longer renew its login. An access token issued before stays valid until it expires, by default after 60 minutes (`OpenId:AccessTokenLifetimeMinutes` of the identity service). Afterwards the device shows the login.
+An ended session can no longer renew its login. An access token issued before stays valid until it expires, by default after 60 minutes (`OpenId:AccessTokenLifetimeMinutes` of the identity service). Afterwards the device shows the login. Tokens of deleted admins are rejected at once, since they have no permissions anymore.
 
 Sessions created by admin apps before 4.1.0 show **Unknown device**.
