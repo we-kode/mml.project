@@ -22,7 +22,7 @@ This tracks are saved on the client device and can be listened to, even when the
 
 ## Backup on the server
 
-The mobile app stores the playlists of a client on the server as well, if **Back up favorites on server** is on in the settings. It is on by default, also after the update of an existing installation. The device stays the source of the playlists: the server keeps a copy, which is used to move the playlists to a new device. The admin cannot see the playlists.
+The mobile app stores the playlists of a client on the server as well, if **Back up favorites on server** is on in the settings. It is off, until the user turns it on or agrees to the [privacy consent](./clients#privacy-consent). The device stays the source of the playlists: the server keeps a copy, which is used to move the playlists to a new device. The admin cannot see the playlists.
 
 - Every change on the device (create, rename or delete a playlist, save or remove a record) is stored on the device first and sent to the server in blocks of at most 500 changes. Changes made without connection, including deletions, are sent as soon as the server can be reached again. Deleted playlists and records do not come back.
 - After the update the app uploads the existing playlists once, playlist by playlist in blocks. If the connection breaks during the upload, the next attempt continues after the last block the server confirmed. A block sent twice does not create duplicates. The app tries again after 5 seconds, 30 seconds and 2 minutes, later on the next start or when it comes back to the foreground.
