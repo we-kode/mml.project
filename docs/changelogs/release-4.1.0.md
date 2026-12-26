@@ -61,6 +61,7 @@ sidebar_position: 0
 - Identity counts registrations, deletions (by the admin or by the client) and the clients using the app per day without storing the client. Admins load them with `GET /api/v2.0/identity/client/statistics?from=&to=` (at most 3660 days), which also returns the registered clients per system as `ios` and `android`. The migration adds the table `client_activity`, fills it with the registration dates of the existing clients and runs automatically on start. See [Devices](../concepts/statistics.mdx#devices).
 - Admins have [roles with permissions](../concepts/admins.mdx#roles-and-permissions). Every endpoint for admins requires a permission, otherwise it answers with `403`. Withdrawn permissions and deleted admins take effect immediately. New endpoints: `GET`, `POST /api/v1.0/identity/role`, `GET`, `POST /api/v1.0/identity/role/{id}`, `POST /api/v1.0/identity/role/deleteList`, `GET /api/v1.0/identity/role/catalog` (permissions and the permissions they require) and `GET /api/v1.0/identity/user/permissions` (permissions of the logged in admin). `POST /api/v1.0/identity/user/create` and `POST /api/v1.0/identity/user/{id}` accept the ids of the `roles`, without them the roles are kept. Media loads the permissions from Identity and discards them with the new event `AdminPermissionsChanged` (`WeKoDe.MML.Messages` 1.5.0).
 - Identity stores the [personal settings](../concepts/admins.mdx#personal-settings) of admins: `GET`, `PUT` and `DELETE /api/v1.0/identity/user/settings` with a json object of simple values of at most 16 KB. The migration adds the table `admin_setting` and runs automatically on start.
+- Share rules have an optional name: `name` in `GET` and `POST /api/v2.0/media/shareRule`, at most 1000 characters. A request without `name` keeps the current name, an empty name removes it. The search of the rules also finds their names.
 
 ### Bug fixes
 
@@ -123,6 +124,7 @@ sidebar_position: 0
 - Mode, colors, language, folder view, cache duration and the defaults for share links are stored on the server and loaded with the login. See [Personal settings](../concepts/admins.mdx#personal-settings).
 - New look: records, devices and the other entries open in a pane next to the list, which stays usable, with the save button in its head and a question before unsaved changes are discarded. Selection lists like groups or roles are tabs of their own. Every confirmation uses the same dialog. Search fields, chips and menus share one shape, settings show a short info line below each entry, and the whole app works with the keyboard, e.g. **Ctrl+S** (⌘S on macOS) saves and **Esc** closes.
 - New app icon: light mixing desk sliders on dark blue gray. Forks keep their own icons from `icons/`.
+- [Share rules](../concepts/sharing.mdx#who-may-share) can have a name, which the list shows as title. Rules without a name look as before. Needs Media 4.1.0, older servers ignore the name.
 
 ### Bug fixes
 
@@ -190,6 +192,7 @@ sidebar_position: 0
 
 ### Changes
 
+- **Share link to the search** is now called **Share filter link**, the link of the player **Share app link**. Both have a chain icon and explain in a dialog, that the link opens the app and contains no recordings. Links shared before still work. See [Links to searches and playbacks](../concepts/sharing.mdx#links-to-searches-and-playbacks).
 - Playlists are shared with the share icon of the platform instead of the download icon. A single shared playlist is saved as `<name>.mml`. The file format is unchanged. See [Share playlists](../concepts/offline_playlists.mdx#share-playlists).
 - [Announcements](../concepts/announcements.mdx#announcements-in-the-app) are shown in a banner below the filter of the lists instead of a dialog on start. The app reloads them whenever it comes to the foreground, so new announcements appear without a restart. Users swipe between several announcements, tap one to read the full text and hide it with the close button, which can be undone. **Show announcements on start** is renamed to **Show announcement banner** and keeps its value. Needs no server update.
 - The iOS app is built with the Swift Package Manager only. The CocoaPods integration (`Podfile`, Pods references in the Xcode project) is removed, which shortens the build.
