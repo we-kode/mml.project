@@ -4,7 +4,7 @@
 
 ## Product documentation
 
-- [Introduction](https://we-kode.github.io/mml.project/): Product overview and repository structure.
+- [Introduction](https://we-kode.github.io/mml.project/): Product overview, features, the two apps and the first steps.
 - [Architecture](https://we-kode.github.io/mml.project/architecture): System architecture and service boundaries.
 - [Development Workflow](https://we-kode.github.io/mml.project/development): Multi-repository development and documentation workflow.
 

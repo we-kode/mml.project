@@ -433,3 +433,147 @@ code {
 .arcImage foreignObject * {
   color: var(--wkd-sys-color-on-primary) !important;
 }
+
+/* Start page: hero with the product icons, feature cards and the two apps. */
+.home-hero {
+  margin: 0 0 2rem;
+  border-radius: 1.75rem;
+  background-color: var(--wkd-sys-color-surface-container);
+}
+
+.home-hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: clamp(1.5rem, 1rem + 2vw, 3rem);
+}
+
+/* The icons stand above the text, so the column stays wide enough beside the sidebar. */
+.home-hero__icons {
+  display: flex;
+  gap: 1rem;
+  order: -1;
+}
+
+.home-hero h1 {
+  font-size: clamp(1.75rem, 1.6071rem + 0.7143vw, 2.25rem);
+  line-height: 1.2222;
+  margin-bottom: 1rem;
+}
+
+.home-lead {
+  font-size: 1.125rem;
+  color: var(--wkd-sys-color-on-surface-variant);
+  max-width: 70ch;
+}
+
+.home-hero__icons img {
+  width: 4.5rem;
+  aspect-ratio: 1;
+  border-radius: 22.5%;
+  box-shadow: var(--wkd-sys-elevation-level2);
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1.5rem;
+  border-radius: var(--wkd-sys-shape-corner-full);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.0071em;
+  text-decoration: none;
+}
+
+.home-button:hover {
+  text-decoration: none;
+}
+
+.home-button--tonal {
+  background-color: var(--wkd-sys-color-secondary-container);
+  color: var(--wkd-sys-color-on-secondary-container);
+}
+
+.home-button--tonal:hover {
+  color: var(--wkd-sys-color-on-secondary-container);
+  background-color: color-mix(in srgb, var(--wkd-sys-color-on-secondary-container) var(--wkd-hover), var(--wkd-sys-color-secondary-container));
+}
+
+.home-button--text {
+  color: var(--wkd-sys-color-primary);
+}
+
+.home-button--text:hover {
+  background-color: color-mix(in srgb, var(--wkd-sys-color-primary) var(--wkd-hover), transparent);
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.home-card {
+  padding: 1rem;
+  border-radius: var(--wkd-sys-shape-corner-medium);
+  background-color: var(--wkd-sys-color-surface-container);
+}
+
+.home-card h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.home-card p {
+  margin: 0;
+  color: var(--wkd-sys-color-on-surface-variant);
+}
+
+.home-apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.home-app {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 1rem;
+  border-radius: var(--wkd-sys-shape-corner-medium);
+  background-color: var(--wkd-sys-color-surface-container);
+}
+
+.home-app h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.home-app p {
+  color: var(--wkd-sys-color-on-surface-variant);
+  margin-bottom: 0.5rem;
+}
+
+.home-app__icon {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 22.5%;
+}
+
+.home-shot {
+  margin-bottom: 1.5rem;
+  border-radius: var(--wkd-sys-shape-corner-medium);
+}

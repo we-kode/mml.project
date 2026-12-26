@@ -46,12 +46,13 @@ Admins turn the statistics off in **Settings → Statistics → Record listening
 
 The navigation item **Statistics** shows the statistics of the last 7, 30, 90 or 365 days, of a chosen period, or of the kept years (**Years**):
 
-- **Key figures** with the change to the period before: plays, listening time, average listening time per play, share of plays to the end and of skipped plays, average listeners per day (as whole number), different records and the share of the catalogue played, the share of the plays of the ten most played records, the records played for the first time, the listening time of livestreams, and the clients online and listening right now, which updates live. Hovering a tile describes its key figure.
+- **Key figures** with the change to the period before: plays, listening time and average listeners per day (as whole number) with a small course of the period, average listening time per play, different records with a ring of the share of the catalogue played, the share of the plays of the ten most played records as ring, the records played for the first time, the listening time of livestreams, and the clients online and listening right now, which updates live. Hovering a tile describes its key figure.
+- **Outcome of plays**: a donut of the plays to the end, the skipped and the stopped plays with their numbers and shares.
 - **Course**: plays, listening time, average listeners or **Ø live listeners** per day, or per year. Plays and listening time count records. Live listeners are the different clients, which listened to or watched any livestream on the day; per year the average of the days with live listeners.
 - **Listening times**: a heatmap of the plays, the listening time, the average listeners or the average live listeners in the hours (or days) with plays or live listeners per weekday and hour (in the time zone of the admin app), per month and weekday, or per year and month. The cells are colored in five steps from little to much relative to the highest value; the legend below shows the steps and the highest value. Hovering a cell shows its period, e.g. *Wednesday, 06:00 – 07:00*, and its values. **Ø live listeners** shows on which weekdays and at which times most clients listen to or watch livestreams: the average of the different livestream listeners of the hours (or days) of the cell with live listeners.
 - **Top 10** of records, artists, albums, genres, languages and **Similar titles**, ranked by plays, listening time or **Skip rate**. The skip rate ranks the entries with the highest share of skipped plays and shows their skips and plays; only entries with at least 5 plays are ranked. Similar titles groups records whose titles only differ in case, track number, text in brackets or suffixes like `- live` or `- remastered 2011`, e.g. *Yesterday* and *Yesterday (Live)*.
 - **Rising and falling**: the records, artists, albums, genres, languages or similar titles whose plays increased or decreased most compared to the period before, with the plays of both periods.
-- **Genre course**: a small chart per genre of the five most played genres with its share of all plays per week (periods up to 92 days), per month or per year. All charts use the same scale.
+- **Genre course**: one chart of the five most played genres with their share of all plays per week (periods up to 92 days), per month or per year. The genre chosen in the menu of the section is highlighted, the most played one by default; the others stay thin lines for comparison.
 - **Newly discovered**: the records played for the first time in the period since statistics exist. Deleted records are not counted. Plays on days whose daily counters were already deleted are still known from the yearly sums. As long as there are no statistics before the period, nothing is shown.
 - **Never played**: the records without a play in the period.
 
@@ -64,7 +65,8 @@ The download icon exports the period as **PDF report** with the key figures, the
 The section **Devices** of the statistics shows:
 
 - **Registered devices**: all devices registered now.
-- **Active devices**: devices, which contacted the server within the last 30 days.
+- **Active devices**: devices, which contacted the server within the last 30 days, with a ring of their share of all devices.
+- **Devices by system**: a small donut of the registered iOS and Android devices next to the key figures. Identity tells them apart by the device model sent at the registration (`iPhone…`, `iPad…` and `iPod…` are iOS). Older servers do not send the numbers, then the chart is hidden.
 - **Newly registered** and **Deleted** devices in the period; deletions are split into **Deleted by the administrator** and **Registration removed in the app**.
 - A course of the registered devices and of the devices active on the day, and bars of the registered and deleted devices per day, or per year.
 
