@@ -32,7 +32,7 @@ Do the following in the branch `customization`. The mobile app contains the defa
 | File | Content |
 | --- | --- |
 | `icons/` | App icons. [Generate](https://www.appicon.co/) them from your logo and keep the folder structure. |
-| `app.cfg` | Title per language (`appTitle`, `appTitle_de`, `appTitle_en`, `appTitle_ru`, `appTitle_uk`), the app or bundle id and, in the mobile app, the urls of your privacy policy and legal information (empty values are not shown). |
+| `app.cfg` | Title per language (`appTitle`, `appTitle_de`, `appTitle_en`, `appTitle_ru`, `appTitle_uk`), the app or bundle id and, in the mobile app, the urls of your privacy policy and legal information and the e-mail address for support (`privacyUrl`, `legalInfoUrl`, `supportEMail`; empty values are not shown). This is the only place to enter them: the script writes them to `lib/constants/app_config.dart`, and the registration, the privacy consent and the settings use them. |
 
 The colors of the apps can no longer be replaced. Both apps use their default colors and every user chooses the mode, the color palette and the language in the settings, see [Appearance and language](../concepts/appearance.mdx). The `customize` scripts ignore a `lib_color_schemes.g.dart` left in `config`, you can delete it. Without `appTitle_uk` the Ukrainian title stays the title of the original app.
 
