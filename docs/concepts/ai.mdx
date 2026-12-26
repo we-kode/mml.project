@@ -87,7 +87,7 @@ The record dialog has a **Transcript** button. It shows the prepared and the ori
 
 In the record list **Transcribe** transcribes and prepares the selected records again, also records of genres that are not transcribed; transcripts changed by an admin are kept.
 
-**AI → Jobs** shows the pending, running and failed jobs with their error and the number of failed attempts and updates itself every few seconds. A running job shows its step and the progress of the step in percent. The buttons on the right cancel a job, which keeps the transcript created so far, and start a failed job again. The filter tag **Failed only** hides the other jobs. The button next to the filter field, **Process existing records**, creates jobs for all records of transcribed genres, which have no transcript yet.
+**AI → Jobs** shows the pending, running and failed jobs with their error and the number of failed attempts and updates itself every second while a job runs, otherwise every few seconds. A running job shows its current step and a ring with the progress of the whole job in percent: transcription, preparation, title and embedding count a quarter each, skipped steps count as done, and within a step the progress grows with every finished part of the audio or block of text. The context menu of a job cancels it, which keeps the transcript created so far, and starts a failed job again. The filter tags **State** and **Step** show the jobs in the chosen states or steps, or, inverted with the filter button in the selection dialog, the jobs in the other ones. The button next to the filter field, **Process existing records**, creates jobs for all records of transcribed genres, which have no transcript yet.
 
 ## Search and similar records
 

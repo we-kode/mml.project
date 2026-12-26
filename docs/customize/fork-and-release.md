@@ -34,7 +34,7 @@ Do the following in the branch `customization`. The mobile app contains the defa
 | `icons/` | App icons. [Generate](https://www.appicon.co/) them from your logo and keep the folder structure. |
 | `app.cfg` | Title per language (`appTitle`, `appTitle_de`, `appTitle_en`, `appTitle_ru`, `appTitle_uk`), the app or bundle id and, in the mobile app, the urls of your privacy policy and legal information (empty values are not shown). |
 
-The colors of the apps can no longer be replaced. Both apps use the colors of the WeKoDe design system and every user chooses the mode, the color palette and the language in the settings, see [Appearance and language](../concepts/appearance.mdx). The `customize` scripts ignore a `lib_color_schemes.g.dart` left in `config`, you can delete it. Without `appTitle_uk` the Ukrainian title stays the title of the original app.
+The colors of the apps can no longer be replaced. Both apps use their default colors and every user chooses the mode, the color palette and the language in the settings, see [Appearance and language](../concepts/appearance.mdx). The `customize` scripts ignore a `lib_color_schemes.g.dart` left in `config`, you can delete it. Without `appTitle_uk` the Ukrainian title stays the title of the original app.
 
 The `customize` script clones the original repository into a subfolder (`./mml.app` or `./mml.administration-app`) and replaces the items with your configuration. It runs on Linux. To build without GitHub Actions run `./customize` and build the subfolder [from source](../setup/app.md).
 

@@ -32,6 +32,16 @@ If the old domain is already switched off, scan the connection settings QR code 
 
 The app shows the active [announcements](../concepts/announcements) of the admins in a banner below the filter of the lists and reloads them whenever it comes to the foreground. The banner can be turned off in the settings section **Announcements** with **Show announcement banner**; the announcements can still be read there with **Show current announcements**.
 
+## Player
+
+A tap on a record opens the player. With **Settings → Playback → Start in the mini player** it starts in the mini player instead.
+
+- **Full player:** the cover with a background in its colors, the title with sharing and saving as favorite, the speed (1x to 2x in steps of 0.25) and the controls with shuffle left and repeat right. The tabs above the cover show the next records, the text and similar records, if there are any. The cross top right ends the playback.
+- **Waveform:** the played position stays in the middle and the waveform moves to the left while playing. Drag the waveform to seek, or tap a place to jump there. With Media before 4.1.0 or if the loudness could not be measured, a plain seek bar is shown. **Settings → Playback → Plain seek bar** always shows the plain seek bar. Records saved in offline playlists keep their waveform on the device.
+- **Mini player:** swipe the full player down or tap the arrow to make it small. The mini player stays above the lists; drag its progress line to seek. While paused, its cross ends the playback and it can be swiped away.
+- **Continue playback:** with **Settings → Playback → Continue playback** the last record is ready at the same position, when the app starts again. It does not start playing by itself. Off by default.
+- **Accessibility:** screen readers announce the waveform and the seek bar as slider and move it in steps. The player and the mini player grow with the font size of the system up to twice the size.
+
 ## Livestreams
 
 With Media 4.1.0 or later the app plays livestreams in real time with WebRTC. If WebRTC does not reach the server, e.g. in a network blocking UDP, the app plays the livestream with HLS and a delay of 1 to 3 seconds, without asking the listener. After WebRTC failed, the app tries HLS first for 10 minutes in the same type of network and then WebRTC again. While a livestream plays on Android, the WLAN stays in its low latency mode. The player shows the loudness of the livestream as rings around play, which follow its frequency bands. The app receives it only while the player is visible and the app is in the foreground.

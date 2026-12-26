@@ -1,37 +1,106 @@
 ---
 slug: /
 sidebar_position: 1
+title: Introduction
+hide_title: true
 ---
 
 import ThemedImage from '@theme/ThemedImage';
+import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
-# Project description
+<section className="home-hero">
+<div className="home-hero__inner">
+  <div className="home-hero__text">
+    <h1>Your audio library on your own server</h1>
+    <p className="home-lead">
+      My Media Lib is a self-hosted, private media library for audio. You host the records on your own server, only devices you registered can listen, and everything stays with you.
+    </p>
+    <div className="home-actions">
+      <Link className="home-button home-button--tonal" to="/setup/backend">Set up the backend</Link>
+      <Link className="home-button home-button--text" to="/architecture">How it works</Link>
+    </div>
+  </div>
+  <div className="home-hero__icons" aria-hidden="true">
+    <img src={useBaseUrl('/img/app_icon.svg')} alt="" />
+    <img src={useBaseUrl('/img/admin_icon.svg')} alt="" />
+  </div>
+</div>
+</section>
 
-[My Media Lib](https://github.com/we-kode?q=mml.&type=all&language=&sort=) is an self hosted media library for your audio files. Host your **own** audio files on **your own server** and stream them in Android or iOS app.
-Only registered and authorized phones (clients) have access to your own media library. 
+## What you get
 
-Host the backend on **your own** private server. Build your custom administration and client app with **your own** title, icon and color scheme for your family, friends, members of your organization or your customers.
+<div className="home-grid">
+  <div className="home-card">
+    <h3>Your server, your data</h3>
+    <p>The backend runs with Docker Compose on a server you choose. Records, devices and statistics never leave it.</p>
+  </div>
+  <div className="home-card">
+    <h3>Only registered devices</h3>
+    <p>Phones get access by scanning a QR code in the admin app. Groups decide which records and livestreams a device sees.</p>
+  </div>
+  <div className="home-card">
+    <h3>Streaming and offline</h3>
+    <p>Listen right away or save records in offline playlists. On request, playback continues where you stopped, also after a restart.</p>
+  </div>
+  <div className="home-card">
+    <h3>Livestreams in real time</h3>
+    <p>Stream services, radio or a sound card live to all devices, with video if you like.</p>
+  </div>
+  <div className="home-card">
+    <h3>Texts and similar records</h3>
+    <p>Optional AI processing transcribes records, finds them by their words and suggests similar ones.</p>
+  </div>
+  <div className="home-card">
+    <h3>Sharing and partners</h3>
+    <p>Share records with a link, or synchronize records with partner instances.</p>
+  </div>
+</div>
 
-The project consists of an admin app for desktop, linux or macOS where you can manage your audio files - known as records, admin users, groups, clients and monitor statistics of usage.
+## Two apps
+
+<div className="home-apps">
+  <div className="home-app">
+    <img className="home-app__icon" src={useBaseUrl('/img/app_icon.svg')} alt="Icon of the app" />
+    <div>
+      <h3>App for Android and iOS</h3>
+      <p>For the listeners: browse and filter the records, play them with a player that follows the waveform, keep offline playlists and listen to livestreams.</p>
+      <Link to="/setup/app">Set up the app</Link>
+    </div>
+  </div>
+  <div className="home-app">
+    <img className="home-app__icon" src={useBaseUrl('/img/admin_icon.svg')} alt="Icon of the admin app" />
+    <div>
+      <h3>Admin app for Windows, Linux and macOS</h3>
+      <p>For the administrators: upload records, manage groups, devices, admins and livestreams, and follow the statistics.</p>
+      <Link to="/setup/administration-app">Set up the admin app</Link>
+    </div>
+  </div>
+</div>
+
+Both apps offer light and dark mode, colors to choose, text that scales up to twice the size and support for screen readers. Build them with **your own** title and icon for your family, friends, members of your organization or your customers, see [Fork and release](./customize/fork-and-release.md).
 
 <ThemedImage
-  alt="Admin App"
-  className="center"
+  alt="Admin app"
+  className="center home-shot"
   sources={{
     light: useBaseUrl('/img/admin_light.gif'),
     dark: useBaseUrl('/img/admin_dark.gif'),
   }}
 />
 
-The Android and iOS clients can stream records or create own offline playlists.
-
 <ThemedImage
   alt="App"
   width="500"
-  className="center"
+  className="center home-shot"
   sources={{
     light: useBaseUrl('/img/app_light.gif'),
     dark: useBaseUrl('/img/app_dark.gif'),
   }}
 />
+
+## Get started
+
+1. [Set up the backend](./setup/backend/index.md) on your server and create the first admin.
+2. [Build the admin app](./setup/administration-app.mdx), sign in and upload your records.
+3. [Build the app](./setup/app.md), register the phones with the QR code and listen.

@@ -286,7 +286,7 @@ Back up the folder `KeysPath` together with `MEDIA_SECRETS_PATH`, and the folder
 
 ## Style the share pages
 
-The public pages of [share links](../../concepts/sharing.mdx) show the title of your mobile app and use the colors of the WeKoDe design system, which the app uses by default, so they look like the app. The texts of the pages are shown in English, German, Russian or Ukrainian depending on the language of the browser. Title and colors are configured in the file `styling.json`, which is filled with the title of the unchanged app and the WeKoDe colors. You only need it, if you [customized the title of the app](../../customize/fork-and-release.md#customize) or want other colors.
+The public pages of [share links](../../concepts/sharing.mdx) show the title of your mobile app and use the default colors of the app, so they look like the app. The texts of the pages are shown in English, German, Russian or Ukrainian depending on the language of the browser. Title and colors are configured in the file `styling.json`, which is filled with the title of the unchanged app and its default colors. You only need it, if you [customized the title of the app](../../customize/fork-and-release.md#customize) or want other colors.
 
 Copy [`styling.json`](https://github.com/we-kode/mml.deployment/blob/develop/media/styling.json) to `~/medialib/media/styling.json` on the server and adjust the values. The file is read when the service starts.
 
@@ -303,24 +303,22 @@ Copy [`styling.json`](https://github.com/we-kode/mml.deployment/blob/develop/med
     "light": {
       "surface": "#F8F9FC",
       "onSurface": "#191C20",
-      "surfaceContainerHighest": "#E1E2E8",
+      "surfaceContainer": "#ECEEF4",
+      "surfaceContainerHigh": "#E6E8EE",
       "onSurfaceVariant": "#43474E",
       "primary": "#0E42A0",
-      "onPrimary": "#FFFFFF",
-      "primaryContainer": "#D8E2FF",
-      "onPrimaryContainer": "#001A41",
-      "outline": "#686C74"
+      "secondaryContainer": "#D7E3F7",
+      "onSecondaryContainer": "#101C2B"
     },
     "dark": {
       "surface": "#111318",
       "onSurface": "#E1E2E8",
-      "surfaceContainerHighest": "#33353A",
+      "surfaceContainer": "#1D2024",
+      "surfaceContainerHigh": "#282A2F",
       "onSurfaceVariant": "#C3C6CF",
       "primary": "#B3C6E8",
-      "onPrimary": "#002E69",
-      "primaryContainer": "#004494",
-      "onPrimaryContainer": "#D8E2FF",
-      "outline": "#8D9199"
+      "secondaryContainer": "#3B4858",
+      "onSecondaryContainer": "#D7E3F7"
     }
   }
 }
@@ -329,7 +327,7 @@ Copy [`styling.json`](https://github.com/we-kode/mml.deployment/blob/develop/med
 | Setting | Description |
 | --- | --- |
 | `title` | Title of the app per language, as set in the `app.cfg` of your app. `default` is used for all languages which are not listed. |
-| `colors` | Colors of the light and dark theme as hex values like `#0E42A0`. The names are the names of the color roles of the Material color scheme. Invalid or missing values use the default WeKoDe colors. `outline` is no longer used by the pages and can be left out. |
+| `colors` | Colors of the light and dark theme as hex values like `#0E42A0`. The names are the names of the color roles of the Material color scheme. Invalid or missing values use the default colors. The card uses `surfaceContainerHigh`, the list of the player `surfaceContainer`, the buttons, the record count and the playing record `secondaryContainer` and `onSecondaryContainer`. `outline`, `surfaceContainerHighest`, `onPrimary`, `primaryContainer` and `onPrimaryContainer` are no longer used by the pages and can be left out. |
 
 Set `MEDIA_STYLING` in the `.env` file to the path of the file and restart the service, see below. Without the setting or with a missing or invalid file the defaults are used.
 
