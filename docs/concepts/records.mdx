@@ -36,7 +36,7 @@ Records will be indexed based on the [id3 tags](https://id3.org/) of the audio f
   - **artist**
   - **album**
   - **genre**
-  - **language**
+  - **language**, one or several separated by `/`, `,` or `;`, see [Languages](#languages)
 
 The records will be displayed grouped by the date and tracknumber in a flat view or folder view. Records can be compressed when uploading. One [admin](./admins) can be manage the comression in the settings of admin app. If no value is entered no compression of the records will be performed.
 
@@ -44,6 +44,18 @@ In the flat view of the admin app and the mobile app a click on the header of a 
 
 
 [Clients](./clients) can filter on indexed tags. Values of one tag match any of them, different tags must all match. The filter icon inside the search field of every selection dialog inverts the selection into a NOT filter: the icon changes to a crossed out filter and the list shows the records matching none of the selected values, records without this tag included. The tooltip of the icon explains it. The chip of an inverted tag shows **Not** before its name and keeps its icon. Inverting is chosen per tag, e.g. not the genre _Speech_ and the artist _Choir_. The mobile app inverts artists, genres, albums and languages, the admin app also groups, instances and synchronization states. The date, the search text and the switches like **Unassigned** are never inverted. Saved filters and shared searches keep the inverted tags. The apps send the names of the inverted filters in the list `inverted` of the filter, e.g. `"inverted": ["genres"]`; servers before 4.1.0 ignore it and show the matching records instead. With the [AI processing](./ai) the search also finds records by the words of their transcript and, with the semantic search, by questions and paraphrases. A title generated from the content can replace a title taken from the filename.
+
+## Suggestions of known values
+
+The fields artist, album and genre of a record in the admin app suggest the known values containing the typed text, so typing errors do not create new entries. Any other text can still be saved as new value. **Tab** or **Enter** takes the highlighted suggestion; the only one left is highlighted by itself, others are chosen with the arrow keys or the mouse. **Esc** closes the list and keeps the typed text, e.g. to save _Bach_, while _Bach Choir_ is suggested.
+
+## Languages
+
+A record can have several languages. The admin app offers _Music_, _Unknown_ and 150 supported languages, those of the existing records first, and finds them by their name in all languages of the app or by their code. Other texts can not be entered. _Music_ is meant for records without words and is also found as _Instrumental_. _Music_ and _Unknown_ are not combined with other languages. A record without a language shows no flag, an unknown language shows 🏁. Languages without a country show their code instead of a flag, and Windows shows the country code.
+
+Media stores the ISO 639 codes, e.g. `de/ru`, `zxx` for music and `und` for unknown. The api still accepts and returns names: `language` contains the German names, e.g. `Deutsch/Russisch`, which all versions of the apps show as flags. Names in German, English, Russian and Ukrainian are recognized in requests, in the id3 tags of uploaded files and in records of partners. Unsupported languages keep their text.
+
+The filter lists single languages. A language finds all records containing it, so _German_ also finds records in German and Russian. The statistics count a combination as an entry of its own.
 
 ## Waveform
 
