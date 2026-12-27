@@ -142,6 +142,11 @@ sidebar_position: 0
 
 ### Bug fixes
 
+- Navigating to another page, section or settings category, signing out and changing the password ask before unsaved changes of an open form are discarded. Before, the changes were lost without a question.
+- Closing the app asks before unsaved changes of an open form are discarded. If the window gets too narrow for the pane next to the list, an open form stays open and keeps its input.
+- Dragging the mouse in a text field, e.g. the title of a record, selects the text. Before, long texts were scrolled instead. Lists are scrolled with the mouse wheel, the touchpad or the scrollbar; only bars and tables that scroll sideways can still be dragged with the mouse.
+- A record opened from **Similar records** is marked in the list and scrolled into view, if the list has loaded it. If unsaved changes are kept, the mark stays on the open entry.
+- Changing only the date of the period of an announcement enables **Save** and counts as an unsaved change.
 - The animation while uploading no longer fails with `Null check operator used on a null value`, its shapes have names now.
 - The level of a livestream, whose source is connected on demand, is shown only while the source sends. Before, the last level stayed visible after the last listener left.
 - The livestream dialog no longer offers listening and starting, while the changed source is not saved. Both use the saved source; **Test connection** checks the entered data.

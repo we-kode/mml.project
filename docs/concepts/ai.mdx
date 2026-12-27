@@ -8,7 +8,7 @@ Media can transcribe records, prepare the texts and generate titles. Clients the
 
 ## What happens
 
-When a record is uploaded or received from a [partner instance](./federation), Media checks the genre of the record. If the genre is transcribed, a background job processes the record in these steps:
+When a record is uploaded or received from a [partner instance](./federation), Media checks the genre of the record. If the genre is transcribed, a background job processes the record in the steps below. Later changes of the record or its genre start no processing.
 
 1. **Transcription**: the audio is sent to the transcription API.
 2. **Preparation**: if the genre has a prompt, the chat model prepares the transcript with it and corrects spelling and grammar. Without prompt the record is only transcribed.
@@ -84,7 +84,7 @@ The page **AI** has the sections **Genres**, **Jobs** and **Templates**. Like th
 - Tapping a genre selects its **Preparation**: **Transcribe only**, a template or a **Custom prompt** of this genre.
 - **Title from** selects how [titles](#titles) are created.
 
-When the prompt of a transcribed genre changes, e.g. another template, a changed template or custom prompt, or a deleted template, the existing transcripts of the genre are prepared again without transcribing them again. **Transcribe only** removes earlier preparations. Transcripts changed by an admin are kept.
+These settings apply to records processed from now on. Existing records are never processed automatically: neither when a genre is activated or its prompt or template changes, nor when a record gets another genre. To process them, use [**Process again** in the transcript or **Transcribe** in the record list](#transcripts-in-the-admin-app), or **Process existing records** in **AI → Jobs** for records without transcript.
 
 **AI → Templates** lists the prompt templates; **+** adds one. The built-in templates are marked **Built-in** on the right and cannot be changed or deleted:
 
