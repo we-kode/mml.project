@@ -21,11 +21,19 @@ sidebar_position: 0
 
 ### Breaking changes
 
+- Records with invalid tags can not be saved anymore, see [Validation of tags](../concepts/records.mdx#validation-of-tags). Update the admin app together with Media: versions before 4.1.0 show no message for such records, the dialog stays open and nothing is saved.
 - `docker-compose.yml`, `default.conf.template` and `15-mml-listen.sh` have to be copied, see step 10 of the upgrade. With livestreams `LIVESTREAM_HOSTS` is required, the media server does not start without it.
 - The database runs the image `pgvector/pgvector:pg18` by default, PostgreSQL 18 with the extension pgvector for the semantic search. `POSTRES_VERSION` is no longer used, the image is set in the new variable `POSTGRES_IMAGE`. A database with another major version does not start with the new default, set `POSTGRES_IMAGE` to the matching image, see step 12 of the upgrade.
+- Genres, artists and albums are managed in the [catalog](../concepts/records.mdx#catalog): `GET /api/v2.0/media/library/{genres|artists|albums}` lists them with their usages, `POST` adds one, `GET` and `POST .../{id}` load and rename, `POST .../{id}/merge/{targetId}` merges and `POST .../deleteList` deletes them. Adding or renaming to an existing name and deleting used entries answers with `409` and the conflicting entries. The new permissions `genres.*`, `artists.*` and `albums.*` are required.
+- Covers are managed in the [cover library](../concepts/records.mdx#cover-library) with `/api/v2.0/media/cover` and the new permissions `covers.*`. Media adds the covers of all records to the library on the first start. Covers can be the [default](../concepts/records.mdx#default-covers) for genres, artists and albums.
+- `POST /api/v2.0/media/record` accepts `trackNumber` and `coverId`, a cover of the library. Requests without them keep the track number and the cover. Changed track numbers are sent to partners.
+- `POST /api/v2.0/media/upload/defaults` returns, whether a file without cover or title gets them after the upload. `POST /api/v2.0/media/ai/cover` creates a cover from a description with the optional image API (experimental).
+- Media checks the [validation of tags](../concepts/records.mdx#validation-of-tags) itself. `POST /api/v2.0/media/upload` answers with `400` and the error code for invalid files, `POST /api/v2.0/media/record` with `422` and the error codes by field for invalid metadata. An invalid regular expression for file names is rejected, when the setting is saved.
+- `GET /api/v2.0/media/shareRule` and `GET /api/v2.0/media/federation/rules` accept `genre`, `artist` and `album` to list the rules with this value.
 
 ### Bug fixes
 
+- Choosing another genre for a bitrate removes the bitrate from the old genre. Before, the old genre kept it and was listed again.
 - The message bus stores its data in the named volume `wekode.mml.mbus.data`. Before, the data was in an anonymous volume and was lost with `docker compose down` or when the container was removed. Events for groups and clients that Media had not received yet were lost, e.g. a blocked client kept its share links. Existing `.env` files keep working without changes.
 
 ## Identity and Media
@@ -96,6 +104,8 @@ sidebar_position: 0
 
 ### Changes
 
+- Genres, artists, albums and covers are no longer deleted automatically, when the last record using them is deleted or changed. They are deleted in the catalog. Before, a value used only by a share rule was deleted together with the rule.
+- Names of genres, artists and albums, which only differ in upper and lower case or surrounding spaces, are the same value for new and changed records. Existing duplicates are kept and can be merged in the catalog.
 - Identity creates one session per admin login and stores the description of the device sent with the login (`device_info`, operating system and app version). The logout ends only the session of the current device. Before, it logged the admin out on all devices. A token without a session still ends all sessions on logout. New endpoints of the logged in admin: `GET /api/v1.0/identity/user/sessions`, `DELETE /api/v1.0/identity/user/sessions/{id}` and `POST /api/v1.0/identity/user/sessions/revokeAll`. See [Sessions](../concepts/admins.mdx#sessions).
 - The [share pages](../setup/backend/07-media.md#style-the-share-pages) use the new default colors of the apps and show their texts in Ukrainian, if the browser uses Ukrainian. Their card, buttons, record count and player list have the calmer look of the apps: the buttons are tonal, the playing record is marked like a selected row, and the record count is a small tag. The default `styling.json` contains the new colors, the new color roles `surfaceContainer`, `surfaceContainerHigh`, `secondaryContainer` and `onSecondaryContainer` and the Ukrainian title `uk`. An own `styling.json` keeps working; missing color roles use the default colors.
 
@@ -140,9 +150,13 @@ sidebar_position: 0
 - [Share rules](../concepts/sharing.mdx#who-may-share) can have a name, which the list shows as title. Rules without a name look as before. Needs Media 4.1.0, older servers ignore the name.
 - The fields artist, album and genre of a record suggest known values while typing. The language field takes several of the supported languages and no free text anymore. See [Suggestions of known values](../concepts/records.mdx#suggestions-of-known-values) and [Languages](../concepts/records.mdx#languages).
 - Languages are shown in the language of the app in the filter, the groups and the statistics. The upload validation knows the new languages.
+- **Library → Catalog** manages the genres, artists, albums and covers of the records, see [Catalog](../concepts/records.mdx#catalog) and [Cover library](../concepts/records.mdx#cover-library). Needs Media 4.1.0, it is hidden with older servers.
+- The form of a record shows the track number and checks its fields with the rules of the [validation of tags](../concepts/records.mdx#validation-of-tags). Covers can be chosen from the library.
+- The bitrates of genres and the accepted genres and albums of the MP3 tag validation suggest the known values while typing.
 
 ### Bug fixes
 
+- Removing all accepted genres or albums of the MP3 tag validation accepts every value again. Before, every set value was rejected. Spaces after the commas no longer prevent a match.
 - Navigating to another page, section or settings category, signing out and changing the password ask before unsaved changes of an open form are discarded. Before, the changes were lost without a question.
 - Closing the app asks before unsaved changes of an open form are discarded. If the window gets too narrow for the pane next to the list, an open form stays open and keeps its input.
 - Dragging the mouse in a text field, e.g. the title of a record, selects the text. Before, long texts were scrolled instead. Lists are scrolled with the mouse wheel, the touchpad or the scrollbar; only bars and tables that scroll sideways can still be dragged with the mouse.
@@ -290,7 +304,7 @@ sudo docker exec -it wekode.mml.db psql -U <root db user> -d media -c "CREATE EX
 ```
 
 13. To use the AI processing, configure it in the admin app, see [AI processing](../concepts/ai.mdx). Describe it in your privacy policy, if audio or texts are sent to a cloud provider.
-14. Update Identity and Media together. All existing admins become superadmins, so nothing changes for them. Afterwards create roles and assign them, see [Roles and permissions](../concepts/admins.mdx#roles-and-permissions). Update the admin app of admins with restricted roles, older versions show functions, which the server rejects.
+14. Update Identity and Media together. All existing admins become superadmins, so nothing changes for them. Afterwards create roles and assign them, see [Roles and permissions](../concepts/admins.mdx#roles-and-permissions). Update the admin app of admins with restricted roles, older versions show functions, which the server rejects. Roles without full access need the new permissions for genres, artists, albums and covers to manage the catalog.
 15. Back up the media database before the update, see [Operations](../setup/backend/operations.md). Media converts the languages of all records to codes on the first start. Different spellings of a language, e.g. `German` and `Deutsch`, are merged and can not be separated again. Saved filters and shared searches with a merged spelling have to be created again.
 
 Pull and recreate the services to update Identity and Media.

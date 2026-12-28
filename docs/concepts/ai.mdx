@@ -21,13 +21,14 @@ Transcripts are **not** synchronized with partner instances. Every instance tran
 
 ## Providers
 
-Media supports only OpenAI compatible APIs, e.g. OpenAI, [vLLM](https://docs.vllm.ai/), [Ollama](https://ollama.com/), [LocalAI](https://localai.io/) or [speaches](https://speaches.ai/) for faster-whisper models. Three APIs are configured, each with base URL, model and optional API key:
+Media supports only OpenAI compatible APIs, e.g. OpenAI, [vLLM](https://docs.vllm.ai/), [Ollama](https://ollama.com/), [LocalAI](https://localai.io/) or [speaches](https://speaches.ai/) for faster-whisper models. Four APIs can be configured, each with base URL, model and optional API key:
 
 | API | Endpoint | Used for |
 | --- | --- | --- |
 | Transcription | `POST {base}/v1/audio/transcriptions` | Speech to text |
-| Chat | `POST {base}/v1/chat/completions` | Preparation and title |
+| Chat | `POST {base}/v1/chat/completions` | Preparation, title, and [covers from a description](./records.mdx#covers-created-by-the-ai) |
 | Embedding | `POST {base}/v1/embeddings` | Semantic search and similar records |
+| Image | `POST {base}/v1/images/generations` | Optional, [covers from a description](./records.mdx#covers-created-by-the-ai) |
 
 The field **Model** suggests the models of the entered base URL (`GET {base}/v1/models`), also before the settings are saved. Any other name can be typed. Servers like speaches state what a model is used for, then only fitting models are suggested; other servers, e.g. OpenAI, vLLM, LM Studio or Ollama, do not, then all models are listed and the fitting one has to be chosen.
 

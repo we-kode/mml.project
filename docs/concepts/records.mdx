@@ -49,6 +49,37 @@ In the flat view of the admin app and the mobile app a click on the header of a 
 
 The fields artist, album and genre of a record in the admin app suggest the known values containing the typed text, so typing errors do not create new entries. Any other text can still be saved as new value. **Tab** or **Enter** takes the highlighted suggestion; the only one left is highlighted by itself, others are chosen with the arrow keys or the mouse. **Esc** closes the list and keeps the typed text, e.g. to save _Bach_, while _Bach Choir_ is suggested.
 
+Spellings, which only differ in upper and lower case or in surrounding spaces, belong to the same value: a record with the genre _sermon_ gets the existing genre _Sermon_. The spelling of a value is changed in the [catalog](#catalog).
+
+## Validation of tags
+
+**Settings → MP3 tag validation** sets, which tags uploaded files need. Each tag is not checked, checked if it is set, or required. For genres and albums the accepted values are chosen from the known ones or typed; without a choice every value is accepted.
+
+The same rules apply to the form of a record: required fields are marked with `*` and the record can only be saved with valid values. The format of the file name is only checked while uploading, and records of partners are not checked, because only their owner changes them. Changing only the groups or the lock of a record is always possible.
+
+The Media service checks the rules for every upload and every change, so invalid files and values of any client are rejected. The admin app checks them before as well, so errors are shown at once and invalid files are not sent.
+
+A file without a required tag is accepted, if the server adds the tag after the upload:
+
+- **Cover**: a cover of the library is the [default](#default-covers) for the genre, artist and album of the file.
+- **Title**: the [AI processing](./ai) creates the title, because titles are generated and the genre of the file is transcribed. If the AI recognizes no title, the filename stays the title.
+
+## Track number
+
+The track number is read from the id3 tags and can be changed in the form of the record. Records with a date in their filename are ordered within their day by the track number, so a changed number moves the record within the day. Partners get the changed number and order.
+
+## Catalog
+
+**Library → Catalog** in the admin app lists all genres, artists and albums with the number of their usages. They stay in the catalog, when no record uses them anymore, and are deleted there. The filter **Unassigned** shows the unused ones.
+
+- **Usages** are records, share rules, synchronization rules, covers which are the default for the value, the AI setting and the bitrate of a genre, and the accepted values of the validation of tags. A value can only be deleted without any usage, so no rule loses its criterion. The list and the form name what still uses a value.
+- **Add**: new values can be created before a record uses them, e.g. to choose them in rules. A name, which exists already, is not added again.
+- **Rename**: the other names are suggested while typing. A new name changes the value in all records and in the validation of tags. Records sent to partners are updated there.
+- **Merge**: if the new name exists already, e.g. after correcting a typing error, the app offers to merge both values. All records, rules and settings then use the existing value and the old one is deleted. This can not be undone. A share rule for the old value applies to all records of the existing value afterwards, so more records may be shared.
+- **Tabs** of the form list the records, share rules and synchronization rules of the value. A click shows the entry in its own area with its form. Tabs without the permission to view their entries are hidden; the number of usages is always shown.
+
+Renaming and merging also change records received from partners. If the owner changes such a record later, the name of the owner is used again.
+
 ## Languages
 
 A record can have several languages. The admin app offers _Music_, _Unknown_ and 150 supported languages, those of the existing records first, and finds them by their name in all languages of the app or by their code. Other texts can not be entered. _Music_ is meant for records without words and is also found as _Instrumental_. _Music_ and _Unknown_ are not combined with other languages. A record without a language shows no flag, an unknown language shows 🏁. Languages without a country show their code instead of a flag, and Windows shows the country code.
@@ -63,9 +94,37 @@ The apps show the loudness of a record as waveform. The Media service measures t
 
 ## Cover
 
-The cover is taken from the id3 tags when a record is uploaded. In the record details of the admin app an admin can choose another JPEG or PNG image with **Change cover** (at most 8 MB by default, see [`Records:MaxCoverSizeMb`](../setup/backend/media#records)) or remove the cover with **Remove cover**. The cover of records received from a partner can only be changed by their owner; a changed cover is sent to the partners the record was synchronized with.
+The cover is taken from the id3 tags when a record is uploaded. In the record details of the admin app an admin can choose another JPEG or PNG image with **Upload image** in the menu of the cover (at most 8 MB by default, see [`Records:MaxCoverSizeMb`](../setup/backend/media#records)) or remove the cover with **Remove cover**. The cover of records received from a partner can only be changed by their owner; a changed cover is sent to the partners the record was synchronized with.
 
-Records with the same image share one cover file. Cover files which are no longer used by any record are deleted automatically.
+Records with the same image share one cover.
+
+### Cover library
+
+**Library → Catalog → Covers** shows all covers as grid, found by their name or by the artist or album of their records. New covers are added with **Add** or by dropping images on the grid. Covers of uploaded files are added automatically. Covers stay in the library, when no record uses them anymore; the filter **Unassigned** shows the ones, which can be deleted.
+
+The form of a cover sets its name and lists its records. The name is optional, without one the album or title of a record is shown. A new image replaces the old one in all of them. If the library contains the image already, both covers can be merged. **Download** in the form or the context menu of a cover saves its image as file, for selected covers all images in a folder. In the form of a record, **Choose from library** assigns an existing cover.
+
+### Default covers
+
+The tabs **Genres**, **Artists** and **Albums** of a cover set, for which records it is the default. A file uploaded without cover gets the cover, if it matches:
+
+- One of the chosen values is enough within a tab, e.g. the genre _Song_ or _Choir_.
+- Every tab with chosen values must match, e.g. the genre _Song_ and the artist _Youth choir_. A tab without chosen values matches everything.
+- If several covers match, the one with more matching tabs is used, then album before artist before genre, then the one with fewer values and at last the older one.
+
+A cover without any chosen value is no default. Existing records and records received from partners do not get default covers.
+
+### Covers created by the AI
+
+:::info Experimental
+This function is a test and may change or be removed.
+:::
+
+If the [AI features](./ai) are on and an image API is configured under **Settings → AI → Covers**, **Design with AI** in the form of a cover creates one from a description. Only the description is sent to the configured APIs.
+
+- The API must return the image itself (`b64_json`) as JPEG or PNG image, a link to an image is not loaded. If it fails, the error is shown.
+- Many image models understand English best, so a configured chat model translates the description first; text for the image stays in its language. Without a chat model or its answer the image model gets the description as it was entered.
+- If both models share one GPU, its memory must be large enough for both or the servers must unload unused models.
 
 <ThemedImage
   alt="Record filters"
