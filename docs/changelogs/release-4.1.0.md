@@ -14,6 +14,7 @@ sidebar_position: 0
 
 ### New features
 
+- `FILE_UPLOAD_LIMIT` is `2g` by default instead of `100m`, because uncompressed raw files are large.
 - The initial script of the media database enables the extension `vector`, if the image offers it. See [Database](../setup/backend/03-database.md#update-env-file-and-start-service).
 - The reverse proxy serves the privacy policy at `/privacy` and the legal information at `/legal` as static pages from `CONF_TEMPLATE/staticfiles`. Before, the proxy forwarded these paths to Media, which answered with `401`, so the mobile app 3.0.9 showed an error instead of the privacy policy. A missing page answers with `404`.
 - The database and the message bus have healthchecks. Identity and Media start only when both accept connections. Before, they could start too early and restarted until the database and the message bus were ready.
@@ -40,6 +41,9 @@ sidebar_position: 0
 
 ### New features
 
+- Media accepts M4A, M4B, MP4, FLAC, Ogg, Opus, WAV and AIFF files and converts them to MP3, see [Formats](../concepts/records.mdx#formats). `GET /api/v2.0/media/upload/formats` returns the accepted file extensions.
+- `POST /api/v2.0/media/upload` accepts the metadata as json in the form field `Tags` and a new cover in the form file `Cover`. They replace the tags of the file. With `Tags` a file, which the library already contains, is answered with `409`. `POST /api/v2.0/media/upload/defaults` also returns `coverId` and `coverFileName`.
+- Files downloaded with a [share link](../concepts/sharing.mdx#download-links) contain the current metadata and the cover as ID3 tags.
 - Optional AI processing of records: transcription, preparation with a prompt per genre, one generated title of at most 7 words for records titled by their file name, full-text search in transcripts and, with pgvector, semantic search and similar records. Only OpenAI compatible APIs are used (`/v1/audio/transcriptions`, `/v1/chat/completions`, `/v1/embeddings`). Long recordings are split into segments and prepared in parts with an outline of the whole recording, answers are never limited. New endpoints of admins: `GET`/`POST /api/v2.0/media/ai/settings` (API keys only written and stored encrypted), `POST /api/v2.0/media/ai/test/{transcription|chat|embedding}` (tests the settings in the body before they are saved), `GET`/`POST /api/v2.0/media/ai/templates`, `DELETE /api/v2.0/media/ai/templates/{id}`, `GET`/`POST /api/v2.0/media/ai/genres`, `POST /api/v2.0/media/ai/jobs` (body with `failedOnly`, `filter`, `skip` and `take`), `POST /api/v2.0/media/ai/jobs/{recordId}/retry`, `DELETE /api/v2.0/media/ai/jobs/{recordId}` (cancels a pending or running job), `POST /api/v2.0/media/ai/backfill`, `POST /api/v2.0/media/ai/reprocess` and `PUT /api/v2.0/media/record/{id}/transcript`. New endpoints of clients and admins: `GET /api/v2.0/media/ai/status`, `GET /api/v2.0/media/record/{id}/transcript` and `GET /api/v2.0/media/record/{id}/similar`. Records return `hasTranscript`. The search of `record/list` and `record/listFolder` also finds the words of transcripts and semantic matches. Settings starting with `Ai` are no longer read or written by `/api/v2.0/media/settings/{key}`. Transcripts are not sent to partner instances. The migration adds the tables `record_transcripts`, `ai_jobs`, `ai_prompt_templates`, `ai_genre_settings` and the column `title_from_file_name` of `records` and runs automatically on start; the table `record_embeddings` is created on start, if the database offers pgvector. See [AI processing](../concepts/ai.mdx).
 - Titles are created per genre from the beginning of the text or from its content, see [Titles](../concepts/ai.mdx#titles). `POST media/ai/genres` accepts `titleMode`.
 - `GET media/ai/suggestions/{recordId}` states which values the AI can suggest, `POST media/ai/suggestions/{recordId}/title` and `/language` suggest them. They need only `records.edit`. `POST media/ai/models/{api}` lists the models of an API.
@@ -80,6 +84,7 @@ sidebar_position: 0
 
 ### Bug fixes
 
+- Files with the same name, which are uploaded at the same time, no longer replace each other.
 - Deleting the bitrate of a genre without records or the last synchronization rule with it no longer removes the AI setting of the genre. Deleting the bitrate also keeps genres used by a synchronization rule.
 - When a client is deleted, Media also deletes the share links the client created and removes the client from the recipients of announcements; announcements without recipients left are deleted. Identity ends the online status of a client deleted by the admin at once. Before, both were kept.
 
@@ -104,6 +109,7 @@ sidebar_position: 0
 
 ### Changes
 
+- New records are always compressed. If no bitrate is set, Media stores 192 kbit/s in the settings on the first start. Before, records were stored without compression. Existing records are not changed. Set a higher bitrate, up to 320 kbit/s, to keep the quality of MP3 files.
 - Genres, artists, albums and covers are no longer deleted automatically, when the last record using them is deleted or changed. They are deleted in the catalog. Before, a value used only by a share rule was deleted together with the rule.
 - Names of genres, artists and albums, which only differ in upper and lower case or surrounding spaces, are the same value for new and changed records. Existing duplicates are kept and can be merged in the catalog.
 - Identity creates one session per admin login and stores the description of the device sent with the login (`device_info`, operating system and app version). The logout ends only the session of the current device. Before, it logged the admin out on all devices. A token without a session still ends all sessions on logout. New endpoints of the logged in admin: `GET /api/v1.0/identity/user/sessions`, `DELETE /api/v1.0/identity/user/sessions/{id}` and `POST /api/v1.0/identity/user/sessions/revokeAll`. See [Sessions](../concepts/admins.mdx#sessions).
@@ -119,6 +125,8 @@ sidebar_position: 0
 
 ### New features
 
+- **Upload raw files** (`Ctrl+Alt+A`) tags the raw files of a folder one after another and uploads them, so no external tag editor is needed. See [Tagging raw files](../concepts/records.mdx#tagging-raw-files).
+- The upload page shows the three ways to upload with their shortcuts. Besides MP3 also M4A, M4B, MP4, FLAC, Ogg, Opus, WAV and AIFF files can be uploaded. Servers before 4.1.0 still only get MP3 files.
 - **Settings → AI → Use AI features** switches all AI features on or off, they are off by default. **AI processing** below it enables the title generation and sets the transcription, chat and embedding APIs with a connection test of the entered values, whose result is shown in the dialog, the context window and the reasoning (model default, effort level or thinking on/off). The page **AI**, shown only while the AI processing is enabled, has the lists **Genres**, **Jobs** (updated live with step and progress of running jobs, cancel and retry) and **Templates** with filter field and filter tags like the other lists: it sets per genre whether it is transcribed and with which prompt, manages prompt templates and shows the jobs. The record dialog shows and edits the transcript and exports it as formatted PDF. The record list transcribes selected records with **Transcribe**, the record dialog shows similar records. Needs Media 4.1.0. See [AI processing](../concepts/ai.mdx).
 - The explanations in the forms of the AI processing and of the share links stand below the settings instead of behind an info icon.
 - The AI button in the fields **Title** and **Language** of a record suggests a value, also without permissions of the AI area, see [Suggestions](../concepts/ai.mdx#suggestions-for-title-and-language).
@@ -306,6 +314,8 @@ sudo docker exec -it wekode.mml.db psql -U <root db user> -d media -c "CREATE EX
 13. To use the AI processing, configure it in the admin app, see [AI processing](../concepts/ai.mdx). Describe it in your privacy policy, if audio or texts are sent to a cloud provider.
 14. Update Identity and Media together. All existing admins become superadmins, so nothing changes for them. Afterwards create roles and assign them, see [Roles and permissions](../concepts/admins.mdx#roles-and-permissions). Update the admin app of admins with restricted roles, older versions show functions, which the server rejects. Roles without full access need the new permissions for genres, artists, albums and covers to manage the catalog.
 15. Back up the media database before the update, see [Operations](../setup/backend/operations.md). Media converts the languages of all records to codes on the first start. Different spellings of a language, e.g. `German` and `Deutsch`, are merged and can not be separated again. Saved filters and shared searches with a merged spelling have to be created again.
+16. Check `FILE_UPLOAD_LIMIT`: the new `docker-compose.yml` allows uploads up to 2 GB. Remove an own smaller value from `.env` to upload uncompressed raw files, and raise the limit of an external proxy as well. The server needs free temporary space of twice the size of the largest file.
+17. New records are compressed with 192 kbit/s, if no bitrate is set in **Settings → Upload** of the admin app. Set another bitrate after the update, if you uploaded without compression before.
 
 Pull and recreate the services to update Identity and Media.
 

@@ -38,12 +38,55 @@ Records will be indexed based on the [id3 tags](https://id3.org/) of the audio f
   - **genre**
   - **language**, one or several separated by `/`, `,` or `;`, see [Languages](#languages)
 
-The records will be displayed grouped by the date and tracknumber in a flat view or folder view. Records can be compressed when uploading. One [admin](./admins) can be manage the comression in the settings of admin app. If no value is entered no compression of the records will be performed.
+The records will be displayed grouped by the date and tracknumber in a flat view or folder view. Records are compressed when uploading. One [admin](./admins) can manage the bitrates in the settings of the admin app, one for all records and own ones for single genres. Without a value 192 kbit/s apply. MP3 files with a lower bitrate are stored as they are.
 
 In the flat view of the admin app and the mobile app a click on the header of a group shows only the records of this group, currently the date and the album. All other filters and the search text are reset. Headers are not clickable during a multi selection. With servers which do not send the id of the album yet, headers of records with an album can not be clicked.
 
 
 [Clients](./clients) can filter on indexed tags. Values of one tag match any of them, different tags must all match. The filter icon inside the search field of every selection dialog inverts the selection into a NOT filter: the icon changes to a crossed out filter and the list shows the records matching none of the selected values, records without this tag included. The tooltip of the icon explains it. The chip of an inverted tag shows **Not** before its name and keeps its icon. Inverting is chosen per tag, e.g. not the genre _Speech_ and the artist _Choir_. The mobile app inverts artists, genres, albums and languages, the admin app also groups, instances and synchronization states. The date, the search text and the switches like **Unassigned** are never inverted. Saved filters and shared searches keep the inverted tags. The apps send the names of the inverted filters in the list `inverted` of the filter, e.g. `"inverted": ["genres"]`; servers before 4.1.0 ignore it and show the matching records instead. With the [AI processing](./ai) the search also finds records by the words of their transcript and, with the semantic search, by questions and paraphrases. A title generated from the content can replace a title taken from the filename.
+
+## Uploading records
+
+Records are uploaded in the admin app in three ways, on the page **Library → Upload** or with the menu of **Upload** in the list of the records:
+
+| Way | Shortcut | For |
+| --- | --- | --- |
+| **Upload files** | `Ctrl+Alt+U` | Files, which already have tags |
+| **Upload folder** | `Ctrl+Alt+D` | All audio files of a folder and its subfolders, which already have tags |
+| **Upload raw files** | `Ctrl+Alt+A` | Raw files without tags, see [Tagging raw files](#tagging-raw-files) |
+
+On macOS the shortcuts use `⌘⌥` instead of `Ctrl+Alt`.
+
+### Formats
+
+MP3, M4A, M4B, MP4, FLAC, Ogg Vorbis, Opus, WAV and AIFF files can be uploaded. Media stores all of them as MP3: other formats are always converted with the bitrate of the settings. Files, whose audio is already compressed, are not converted to a higher bitrate than their own, but at least to 128 kbit/s, because MP3 needs more data than newer formats. Only the first audio track is used.
+
+The admin app can not read the language of M4A, MP4, WAV and AIFF files and the track number of some WAV files. If the [validation](#validation-of-tags) requires them, the server rejects such files after they were sent.
+
+The size of a file is limited by the [reverse proxy](../setup/backend/reverse-proxy), 2 GB by default. While a file is uploaded, the server needs up to twice its size as temporary space.
+
+### Tagging raw files
+
+**Upload raw files** replaces an external tag editor. Its files are processed in sessions:
+
+1. Start a session in two steps: first the source folder and the date of the records, then the groups. The folder of the last session is preselected and can be changed for every session. The records get the date of the session by default or the date of their file; the name of the file does not matter.
+2. Choose a file. Its form opens next to the list and plays the file, if the system supports the format.
+3. Enter the values and save. The file is uploaded in the background and marked as processed, and the form shows the next open file.
+
+The next file takes over some values:
+
+- **Genre**, **title**, **language** and **artist** are kept for the following files, while the pin at the end of the field is on. Otherwise the field is empty.
+- **Album** is prefilled with the last value.
+- **Cover** applies to the whole session. Without a chosen cover the form shows the [default cover](#default-covers) matching the values, the first saved one stays for the session. Changing it applies to the following files.
+- **Track number** counts on by one. A new session starts without a number, so the first one is entered again. Within a day the records are sorted by it.
+
+The form shows the rules of the [validation](#validation-of-tags) at once. Only the format of the file name is not checked. If the title is empty, the hint below it tells, whether the [AI processing](./ai) creates it in the background after the upload or the name of the file is used.
+
+Entered values apply to the file, which is chosen, when they are saved. Choosing another file in the list keeps them. Only closing the form asks, whether they are discarded.
+
+The list shows the open files. Without the filter **Open** it shows all files. Tags the raw file already has are ignored.
+
+If an upload fails, the file keeps its values and can be saved again. A file, which changed since it was read, e.g. because it is still recorded, is not uploaded; save it again, once the recording is finished. A file the library already contains is marked as processed. **Mark as open** in the menu of a processed file or for selected files allows to upload it again, e.g. after its record was deleted. The app remembers the processed files of the last 20 folders on the device and forgets files, which were deleted or changed. A session stays open while other pages are used and ends with a new session or by closing the app.
 
 ## Suggestions of known values
 
@@ -57,7 +100,7 @@ Spellings, which only differ in upper and lower case or in surrounding spaces, b
 
 The same rules apply to the form of a record: required fields are marked with `*` and the record can only be saved with valid values. The format of the file name is only checked while uploading, and records of partners are not checked, because only their owner changes them. Changing only the groups or the lock of a record is always possible.
 
-The Media service checks the rules for every upload and every change, so invalid files and values of any client are rejected. The admin app checks them before as well, so errors are shown at once and invalid files are not sent.
+The Media service checks the rules for every upload and every change, so invalid files and values of any client are rejected. The admin app checks them before as well, so errors are shown at once and invalid files are not sent. An empty title of an existing record is never replaced by itself, the admin fills it by hand or with a [suggestion](./ai.mdx#suggestions-for-title-and-language).
 
 A file without a required tag is accepted, if the server adds the tag after the upload:
 
