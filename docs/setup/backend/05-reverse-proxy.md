@@ -60,9 +60,9 @@ CONF_TEMPLATE=/home/media/medialib/proxy
 ## Optional. Path to the folder on host where the access.log and error.log of the proxy are written. Must be writable by the proxy.
 ## Share links are not logged. Rotate the logs on the host, e.g. with logrotate.
 PROXY_LOGS=/home/media/medialib/proxy/logs
-## Upload file limit to prevent huge files to be uplaoded to server.
+## Upload file limit to prevent huge files to be uplaoded to server. One hour of uncompressed WAV audio needs about 650 MB.
 ## Must be larger than Federation:ChunkSizeMb of every partner instance (default 32 MB), which sends records to this instance.
-#FILE_UPLOAD_LIMIT=100m
+#FILE_UPLOAD_LIMIT=2g
 ...
 ```
 
