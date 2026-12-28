@@ -4,7 +4,7 @@ sidebar_position: 11
 
 # AI processing
 
-Media can transcribe records, prepare the texts and generate titles. Clients then find records by phrases of their lyrics or speeches, read the text while listening and open similar records, e.g. other performances of the same song. The AI processing is optional and off by default.
+Media can transcribe records, prepare the texts and generate titles. Clients then find records by phrases of their lyrics or speeches, read the text while listening and open similar records, e.g. other performances of the same song. The AI processing is optional and off by default. **Settings → AI → Use AI features** switches it on.
 
 ## What happens
 
@@ -150,9 +150,12 @@ The player of the mobile app shows **Show text**, if the record has a transcript
 
 ## Settings
 
+**Use AI features** in **Settings → AI** switches all AI features on or off at once and is off by default. While it is off, **AI processing** below it is disabled, no jobs are processed, no suggestions are offered, the semantic search is not used and the **AI** page is hidden. All other settings, the API keys and existing transcripts are kept.
+
+**AI processing** opens the form with the following settings:
+
 | Setting | Meaning |
 | --- | --- |
-| Enable AI processing | Processes records of transcribed genres. Without it, no jobs are processed and the **AI** page is hidden. |
 | Generate titles | Replaces titles taken from the file name. Records indexed before this version are treated as having a title. |
 | Transcribe and prepare in parallel | Transcribes one record while another one is prepared. Off by default, because a transcription and a chat model on the same GPU slow each other down. |
 | Process step by step | Processes all waiting records step by step instead of record by record, so a local server switches its models less often. Off by default. |
