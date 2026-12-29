@@ -30,6 +30,8 @@ Media supports only OpenAI compatible APIs, e.g. OpenAI, [vLLM](https://docs.vll
 | Embedding | `POST {base}/v1/embeddings` | Semantic search and similar records |
 | Image | `POST {base}/v1/images/generations` | Optional, [covers from a description](./records.mdx#covers-created-by-the-ai) |
 
+If one server offers several of these APIs, enter its base URL and API key once under **General → Shared endpoint**. They are used for every API without an own base URL; only the models are chosen for each API. An API on another server gets its own base URL and API key in its tab. The API key of the shared endpoint is never sent to an own base URL, so enter a key there too, if that server needs one. An API without model stays unused.
+
 The field **Model** suggests the models of the entered base URL (`GET {base}/v1/models`), also before the settings are saved. Any other name can be typed. Servers like speaches state what a model is used for, then only fitting models are suggested; other servers, e.g. OpenAI, vLLM, LM Studio or Ollama, do not, then all models are listed and the fitting one has to be chosen.
 
 The base URL is entered with or without `/v1`, e.g. `http://192.168.1.5:8000`. Servers in the network of the server can be used. `localhost`, loopback addresses and the services of the deployment (`wekode.mml.*`) are not allowed, because inside the container they point to Media itself or to internal services; use the address of the host instead, e.g. its LAN address or `host.docker.internal`. Errors of an API show only the status and the error message of the API, never other content of its answer. API keys are stored encrypted and are never shown again; the admin app shows only whether a key is stored.
@@ -104,7 +106,7 @@ Templates and custom prompts have one prompt field. The switch **Summarize text*
 | Beginning of the text | The first line or sentence without punctuation, at most its first 7 words. A line of less than 4 words is continued with the next one. No chat model is needed. | Songs, poems |
 | Content | The chat model names the topic or the central statement in at most 7 words. | Speeches |
 
-Choosing a built-in template also selects the fitting title: the beginning for **Song** and **Poem**, the content for **Speech**. Genres configured earlier keep **Content** until it is changed.
+Choosing a built-in template also selects the fitting title: the beginning for **Song** and **Poem**, the content for **Speech**. The setting applies only while the genre is transcribed. For genres, which are not transcribed, titles are created from the beginning of the text; the same applies to the records without genre.
 
 ### Quality of lyrics and poems
 
@@ -114,8 +116,8 @@ Verses, chorus and stanzas depend on both models. Compare the original text of t
 
 In the record dialog the AI button at the end of the fields **Title** and **Language** fills the field with a suggestion. While the AI works, an animation replaces the icon. The suggestion is only stored when the record is saved, and it never replaces a text changed meanwhile.
 
-- The title follows **Title from** of the genre selected in the form.
-- The languages can also be detected for genres, which are not transcribed.
+- Title and language can be suggested for every own record as soon as the AI features are on and the transcription API is configured, also without genre and for genres, which are not transcribed.
+- The title follows **Title from** of the genre selected in the form, if the genre is transcribed. Otherwise it is created from the beginning of the text, so no chat model is needed.
 - With a transcript the text is used. Without one, only as much of the audio is transcribed as needed: usually the first 30 seconds with words for the language and for a title from the beginning, at most 90 seconds, or up to about 500 words of the first 10 minutes for a title from the content. If the first 90 seconds contain no words, e.g. because of a prelude, a title from the beginning searches the first 10 minutes and the language 90 seconds from the middle. The transcribed part is not stored.
 - Suggestions go first: while an admin waits for one, running jobs send no new request to the APIs and continue afterwards.
 
@@ -157,6 +159,7 @@ The player of the mobile app shows **Show text**, if the record has a transcript
 
 | Setting | Meaning |
 | --- | --- |
+| Shared endpoint | Base URL and API key for all APIs without an own base URL, see [Providers](#providers). |
 | Generate titles | Replaces titles taken from the file name. Records indexed before this version are treated as having a title. |
 | Transcribe and prepare in parallel | Transcribes one record while another one is prepared. Off by default, because a transcription and a chat model on the same GPU slow each other down. |
 | Process step by step | Processes all waiting records step by step instead of record by record, so a local server switches its models less often. Off by default. |
