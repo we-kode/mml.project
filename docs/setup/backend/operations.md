@@ -29,6 +29,7 @@ The admin app shows in **Settings → Storage** how much of the storages of the 
 
 - **Media**: the filesystem of `VOL_RECORDS`, e.g. an external disk.
 - **Server & database**: the filesystem Docker stores the containers on. The database folder `PGDATA_VOL` usually lies on it as well.
+- **Backup**: the filesystem of the [backup folder](../../concepts/backup.mdx), if it is connected and reachable.
 
 Media measures the whole filesystem a path lies on, like `df`. If both lie on the same disk, both show the same values. If a storage reaches the threshold set in **Settings → Storage → Warn from** (90 % by default), the bar turns red and every list of the admin app shows a notice to extend the storage until the usage is below the threshold again. The admin app loads the usage after the login and every 30 minutes.
 

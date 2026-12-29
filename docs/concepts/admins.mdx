@@ -30,7 +30,7 @@ A role has either **Full access**, which includes the permissions of future vers
 
 | Area | Permissions |
 | --- | --- |
-| Records | View, upload, edit, delete, assign groups, lock, synchronize |
+| Records | View, upload, edit, delete, assign groups, lock, synchronize, backup |
 | Transcripts | View, edit, export |
 | Genres, artists, albums | View, create, edit (rename and merge), delete, separately for each |
 | Covers | View, create, edit, delete |
@@ -43,13 +43,14 @@ A role has either **Full access**, which includes the permissions of future vers
 | Statistics | View, export |
 | Synchronization | Instances: view, register, approve or reject, unlink, change address. Invitations: view, create, delete. Rules: view, create, edit, delete. Audit log: view, delete |
 | AI | Jobs: view, start, cancel, process again. Templates: view, create, edit, delete. Genres: view, edit |
-| Change global settings | Compression, upload validation, share settings, AI, retention of the audit log, storage, statistics |
+| Change global settings | Compression, upload validation, share settings, AI, retention of the audit log, storage, statistics, backup |
 | Admins | View, create, edit, delete, assign roles |
 | Roles | View, create, edit, delete |
 
 - **Dependent permissions:** A permission, which is of no use without another one, includes it. Every permission of an area needs **View** of the area. Viewing transcripts and creating share links need viewing records, the statistics of the devices need viewing statistics, registering devices needs editing, deleting and assigning groups of devices, and creating or editing synchronization rules needs viewing the instances. The dialog selects required permissions and removes dependent ones; the server adds missing ones.
 - **AI suggestions:** Admins who may edit records may also let the [AI suggest](./ai#suggestions-for-title-and-language) their title and language. No permission of the AI area is needed.
 - **Catalog:** Merging genres, artists or albums changes all records and rules using them, also without permissions for records and rules. Everybody who may view a value sees the number of its usages, but the records and rules themselves only with their permission. Admins who may edit or upload records can choose covers of the library without a permission for covers.
+- **Backup** of records is only needed to create, link, rename or remove [backups](./backup) by hand. Uploading and editing records updates the backup without it.
 - **Register** devices includes everything the registration offers: naming the device, assigning its groups and taking over the data of an old device or deleting it.
 - **Assign groups** does not need permissions for groups. An admin, who may not manage groups, can still assign them to records or devices.
 - Every admin may change the own name, password and [personal settings](#personal-settings), manage the own sessions and see the instance names. Lists for filters and assignments, e.g. groups and genres, and the global settings can be read by every admin, changing settings needs the permission.

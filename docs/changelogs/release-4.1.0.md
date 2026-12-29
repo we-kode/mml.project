@@ -14,6 +14,7 @@ sidebar_position: 0
 
 ### New features
 
+- The optional variable `BACKUP_PATH` mounts a folder of the host, e.g. a share of a NAS, into Media for the [backup of records](../concepts/backup.mdx). See [Backup folder](../setup/backend/07-media.md#backup-folder).
 - `FILE_UPLOAD_LIMIT` is `2g` by default instead of `100m`, because uncompressed raw files are large.
 - The initial script of the media database enables the extension `vector`, if the image offers it. See [Database](../setup/backend/03-database.md#update-env-file-and-start-service).
 - The reverse proxy serves the privacy policy at `/privacy` and the legal information at `/legal` as static pages from `CONF_TEMPLATE/staticfiles`. Before, the proxy forwarded these paths to Media, which answered with `401`, so the mobile app 3.0.9 showed an error instead of the privacy policy. A missing page answers with `404`.
@@ -41,6 +42,7 @@ sidebar_position: 0
 
 ### New features
 
+- Media copies records as MP3 with their tags to a [backup folder](../concepts/backup.mdx) and updates the tags, when records, genres, artists, albums or covers change. Files are never deleted. New endpoints below `/api/v2.0/media/backup`: `GET status`, `POST connect`, `POST disconnect`, `GET`/`POST settings`, `POST preview`, `GET session`, `GET browse`, `POST records`, `GET`/`POST`/`DELETE records/{id}`, `POST records/{id}/retry` and `POST records/{id}/rename`. `POST /api/v2.0/media/upload` accepts the form field `Backup` with `{ "session": n, "sessionName": "..." }`, the lists of records the filter `backupStates` (0 not backed up, 1 backed up, 2 waiting, 3 problem). The new permissions `settings.backup` and `records.backup` are required. The migrations add the table `record_backups` and run automatically on start.
 - Media accepts M4A, M4B, MP4, FLAC, Ogg, Opus, WAV and AIFF files and converts them to MP3, see [Formats](../concepts/records.mdx#formats). `GET /api/v2.0/media/upload/formats` returns the accepted file extensions.
 - `POST /api/v2.0/media/upload` accepts the metadata as json in the form field `Tags` and a new cover in the form file `Cover`. They replace the tags of the file. With `Tags` a file, which the library already contains, is answered with `409`. `POST /api/v2.0/media/upload/defaults` also returns `coverId` and `coverFileName`.
 - Files downloaded with a [share link](../concepts/sharing.mdx#download-links) contain the current metadata and the cover as ID3 tags.
@@ -85,6 +87,7 @@ sidebar_position: 0
 
 ### Bug fixes
 
+- Uploaded records with a track number of 1440 or more no longer get the date of the following day. The date of existing records is not changed.
 - Files with the same name, which are uploaded at the same time, no longer replace each other.
 - Deleting the bitrate of a genre without records or the last synchronization rule with it no longer removes the AI setting of the genre. Deleting the bitrate also keeps genres used by a synchronization rule.
 - When a client is deleted, Media also deletes the share links the client created and removes the client from the recipients of announcements; announcements without recipients left are deleted. Identity ends the online status of a client deleted by the admin at once. Before, both were kept.
@@ -126,6 +129,8 @@ sidebar_position: 0
 
 ### New features
 
+- The API keys of the [AI settings](../concepts/ai.mdx) can be shown while they are entered.
+- Records can be [backed up](../concepts/backup.mdx) to a NAS or another folder of the server. **Settings → Upload → Backup** turns the backup on and off and composes the names of folders and files of parts with a preview. Records of raw files are backed up with their upload, the form of a record shows its file and links existing ones, and the filter **Backup** finds records with problems. Servers without a backup folder show only a hint in the settings, older servers nothing.
 - **Upload raw files** (`Ctrl+Alt+A`) tags the raw files of a folder one after another and uploads them, so no external tag editor is needed. See [Tagging raw files](../concepts/records.mdx#tagging-raw-files).
 - The upload page shows the three ways to upload with their shortcuts. Besides MP3 also M4A, M4B, MP4, FLAC, Ogg, Opus, WAV and AIFF files can be uploaded. Servers before 4.1.0 still only get MP3 files.
 - **Settings → AI → Use AI features** switches all AI features on or off, they are off by default. **AI processing** below it enables the title generation and sets the transcription, chat and embedding APIs with a connection test of the entered values, whose result is shown in the dialog, the context window and the reasoning (model default, effort level or thinking on/off). The page **AI**, shown only while the AI processing is enabled, has the lists **Genres**, **Jobs** (updated live with step and progress of running jobs, cancel and retry) and **Templates** with filter field and filter tags like the other lists: it sets per genre whether it is transcribed and with which prompt, manages prompt templates and shows the jobs. The record dialog shows and edits the transcript and exports it as formatted PDF. The record list transcribes selected records with **Transcribe**, the record dialog shows similar records. Needs Media 4.1.0. See [AI processing](../concepts/ai.mdx).
@@ -259,6 +264,7 @@ sidebar_position: 0
 - The record filters can be inverted per tag. The demo device is in one group, so the app offers no groups to hide.
 - The demo backend serves four livestreams: one online with sound, one online with silence, one offline and one with video. The app plays them over HLS and shows their loudness, real time with WebRTC is not part of the demo. See the README of [mml.demo](https://github.com/we-kode/mml.demo).
 
+- The new page [Backup of records](../concepts/backup.mdx) describes the backup folder, the rules for names, linking existing files and problems.
 ## Documentation
 
 - The start page shows the features, the two apps with their icons and the first steps.
@@ -318,6 +324,7 @@ sudo docker exec -it wekode.mml.db psql -U <root db user> -d media -c "CREATE EX
 15. Back up the media database before the update, see [Operations](../setup/backend/operations.md). Media converts the languages of all records to codes on the first start. Different spellings of a language, e.g. `German` and `Deutsch`, are merged and can not be separated again. Saved filters and shared searches with a merged spelling have to be created again.
 16. Check `FILE_UPLOAD_LIMIT`: the new `docker-compose.yml` allows uploads up to 2 GB. Remove an own smaller value from `.env` to upload uncompressed raw files, and raise the limit of an external proxy as well. The server needs free temporary space of twice the size of the largest file.
 17. New records are compressed with 192 kbit/s, if no bitrate is set in **Settings → Upload** of the admin app. Set another bitrate after the update, if you uploaded without compression before.
+18. Optional: to back up records to a NAS, copy the new `docker-compose.yml`, mount the share on the host and set `BACKUP_PATH`, see [Backup folder](../setup/backend/07-media.md#backup-folder). Update Identity, Media and the admin app before. Existing records are not backed up automatically: select them in the admin app and choose **Back up**, or link their existing files. Grant the new permissions to roles without full access. Mention the backup in your privacy policy, because its files are kept, when a record is deleted.
 
 Pull and recreate the services to update Identity and Media.
 
