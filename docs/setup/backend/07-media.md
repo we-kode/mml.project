@@ -349,6 +349,8 @@ MEDIA_VERSION=1.2.1
 MEDIA_APPSETTINGS=/home/mml/medialib/media/appsettings.json
 ## Path to the folder on host where to backup the uploaded and indexed records.
 VOL_RECORDS=/home/mml/medialib/media/records
+## Optional. Path to a folder on host, to which the records are backed up as MP3 with their tags, e.g. a mounted share of a NAS.
+# BACKUP_PATH=/mnt/mml-backup
 ## The path where the federation keys and the keys of the livestream credentials of the media service are stored.
 MEDIA_SECRETS_PATH=/home/mml/medialib/media/secrets
 ## Optional. Path and name on host machine where the styling of the share pages is stored.
@@ -392,6 +394,82 @@ sudo chown -R 1001:1001 media/records
 sudo chown -R 1001:1001 media/secrets
 sudo docker compose up wekode.mml.media -d
 ```
+
+## Backup folder
+
+This step is optional. Media can [back up the records](../../concepts/backup.mdx) with their tags to a folder of the host. Any folder works, which can be mounted on the host:
+
+| Target | Way |
+| --- | --- |
+| NAS, e.g. Synology or QNAP | Share mounted with SMB or NFS |
+| Second disk | Its folder |
+| Nextcloud, OneDrive, S3 and others | Mounted with [rclone](https://rclone.org/commands/rclone_mount/) |
+
+Mount the target on the host, not in the container, so its credentials stay on the host. The [docker user](./01-prepare-server.md#create-mml-user) with the id `1001` must be able to create, rename and delete files in it. Media deletes only its own temporary files.
+
+**SMB:** Install `cifs-utils`, store the credentials in a file only root can read and add the share to `/etc/fstab`:
+
+```bash
+sudo apt install cifs-utils
+sudo mkdir -p /mnt/mml-backup
+sudo nano /root/.smb-mml
+```
+
+```ini title="/root/.smb-mml"
+username=<user>
+password=<password>
+```
+
+```bash title="/etc/fstab"
+//<nas>/<share> /mnt/mml-backup cifs credentials=/root/.smb-mml,uid=1001,gid=1001,file_mode=0660,dir_mode=0770,iocharset=utf8,soft,_netdev,nofail,x-systemd.mount-timeout=30s 0 0
+```
+
+```bash
+sudo chmod 600 /root/.smb-mml
+sudo systemctl daemon-reload
+sudo mount /mnt/mml-backup
+```
+
+**NFS:** Install `nfs-common` and give the user `1001` the rights to write on the NAS:
+
+```bash title="/etc/fstab"
+<nas>:/<export> /mnt/mml-backup nfs soft,timeo=100,_netdev,nofail,x-systemd.mount-timeout=30s 0 0
+```
+
+**Cloud storage:** Configure the remote with `sudo rclone config --config /etc/rclone.conf`, link rclone as mount helper with `sudo ln -s /usr/bin/rclone /sbin/mount.rclone` and create the folder for its cache:
+
+```bash title="/etc/fstab"
+<remote>:<folder> /mnt/mml-backup rclone rw,nofail,_netdev,args2env,config=/etc/rclone.conf,cache_dir=/var/cache/rclone,vfs_cache_mode=writes,uid=1001,gid=1001,allow_other 0 0
+```
+
+With `vfs_cache_mode=writes` rclone uploads files after Media has written them. Media then shows a record as backed up, before it has arrived in the cloud.
+
+`soft` ends requests with an error, if the NAS does not answer, instead of waiting forever. `nofail` starts the server without the NAS, which is then not mounted again by itself. The [example](../../concepts/backup.mdx#example-mount-a-nas-without-blocking-the-start-of-the-server) explains the options and adds a job, which mounts the share later.
+
+Check, that the docker user can write, set the path in `~/medialib/.env` and recreate the service:
+
+```bash
+sudo -u '#1001' sh -c 'touch /mnt/mml-backup/test && mv /mnt/mml-backup/test /mnt/mml-backup/test2 && rm /mnt/mml-backup/test2' && echo ok
+```
+
+```bash title=".env"
+BACKUP_PATH=/mnt/mml-backup
+```
+
+```bash
+sudo docker compose up wekode.mml.media -d
+```
+
+Then turn the backup on in the admin app with **Settings → Upload → Backup → Use the backup**.
+
+- Mount the share before you turn the backup on. The first time Media cannot know, whether the folder should be a network drive; compare the size shown in the settings with the size of the NAS.
+- A share, which is mounted again later, is visible in the container without a restart. Docker Desktop does not support this, restart the container there.
+- Do not use automounts, e.g. `x-systemd.automount`, because Media then sees another kind of drive.
+- `BACKUP_PATH` may be a subfolder of the share, e.g. one per instance. If the folder does not exist, Docker creates it on the host and it belongs to root.
+- For a second local disk set `BACKUP_PATH` to its mount point. Media does not notice, that the disk is missing, if only a subfolder of it is used.
+- Links in the backup folder are not followed for security reasons.
+
+If the folder does not answer, Media waits 10 seconds, before the settings show it as not reachable. Change it with `Backup:Timeout` in the `appsettings.json`, e.g. `"Backup": { "Timeout": "00:00:20" }`.
 
 ## Check
 
