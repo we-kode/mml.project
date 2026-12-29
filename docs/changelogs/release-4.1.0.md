@@ -236,6 +236,8 @@ sidebar_position: 0
 - The app no longer crashes, if the player is closed while a record is still loading. Before, the loading continued after closing and failed with `Null check operator used on a null value`.
 - Records can be played again, if the audio service could not be started. Before, playback failed until the app was restarted.
 - The list marks the playing record again after returning from another list, e.g. from the favorites. Before, the old record stayed marked.
+- Playlists can also be selected in the grid with a long press to share, play, edit or delete them. Before, they could only be shared in the list.
+- Playing a record no longer waits several seconds, if the access token expired meanwhile. The app refreshes it before it opens the stream.
 - Saving a record in a playlist now works, if the record is already saved in another playlist. Before, the record was not added to the chosen playlist.
 - If the server refuses a record while several records are downloaded, e.g. because it was deleted, the other records are still downloaded. Afterwards the app shows how many records could not be downloaded; an import lists them by title. If the server cannot be reached anymore, the download stops. **Cancel** stops the download after the current record. Before, an error or **Cancel** closed the dialog while the download went on and closed it a second time, which could close the page behind it.
 
