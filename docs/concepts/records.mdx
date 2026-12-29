@@ -65,6 +65,8 @@ The admin app can not read the language of M4A, MP4, WAV and AIFF files and the 
 
 The size of a file is limited by the [reverse proxy](../setup/backend/reverse-proxy), 2 GB by default. While a file is uploaded, the server needs up to twice its size as temporary space.
 
+If a [backup folder](./backup) is connected, records of [raw files](#tagging-raw-files) are copied to it, e.g. to a NAS. See the [example](./backup#example-mount-a-nas-without-blocking-the-start-of-the-server) to mount a NAS, so that the server also starts without it.
+
 ### Tagging raw files
 
 **Upload raw files** replaces an external tag editor. Its files are processed in sessions:
@@ -78,7 +80,7 @@ The next file takes over some values:
 - **Genre**, **title**, **language** and **artist** are kept for the following files, while the pin at the end of the field is on. Otherwise the field is empty.
 - **Album** is prefilled with the last value.
 - **Cover** applies to the whole session. Without a chosen cover the form shows the [default cover](#default-covers) matching the values, the first saved one stays for the session. Changing it applies to the following files.
-- **Track number** counts on by one. A new session starts without a number, so the first one is entered again. Within a day the records are sorted by it.
+- **Track number** counts on by one. A new session starts without a number, so the first one is entered again. Within a day the records are sorted by it. Start further sessions of a day with a higher number, e.g. 100, so their records are not mixed.
 
 The form shows the rules of the [validation](#validation-of-tags) at once. Only the format of the file name is not checked. If the title is empty, the hint below it tells, whether the [AI processing](./ai) creates it in the background after the upload or the name of the file is used.
 
@@ -109,7 +111,7 @@ A file without a required tag is accepted, if the server adds the tag after the 
 
 ## Track number
 
-The track number is read from the id3 tags and can be changed in the form of the record. Records with a date in their filename are ordered within their day by the track number, so a changed number moves the record within the day. Partners get the changed number and order.
+The track number is read from the id3 tags and can be changed in the form of the record. Records with a date in their filename are ordered within their day by the track number, so a changed number moves the record within the day. Numbers above 1439 are possible as well, their records are at the end of the day. Partners get the changed number and order.
 
 ## Catalog
 

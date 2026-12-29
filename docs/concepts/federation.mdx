@@ -94,6 +94,8 @@ The owner can remove own records from partners without deleting them with **Revo
 The parts must be smaller than the upload limit (`FILE_UPLOAD_LIMIT`) of the receiving instance. A record larger than `Federation:MaxRecordSizeMb` (2048 MB by default) of the partner is rejected.
 :::
 
+Received records are not copied to the [backup](./backup#partner-instances) of this instance automatically.
+
 ## Remove a registration
 
 A registration can be removed in the partner details or by deleting the partner in the partner list. The partner is informed and also removes the registration. Nothing is deleted automatically; the admin decides in the dialog:
