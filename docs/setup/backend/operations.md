@@ -5,7 +5,7 @@ title: Operations
 
 # Operations
 
-Topics for a running backend, which are not needed for the first setup.
+Topics for a running backend, which are not needed for the first setup. The [installer](./installer.md) does most of them for you: settings, moving to another domain, backups, the update of PostgreSQL and the export of records.
 
 ## SSL termination at an external proxy
 
@@ -99,7 +99,7 @@ HTTP_PORT=192.168.10.2:80
 sudo docker compose up -d wekode.mml.reverseproxy
 ```
 
-Check that `https://mml.example.com/.well-known/openid-configuration` and `https://mymml.dynv6.net:5050/.well-known/openid-configuration` both answer. The issuer in the answer is still the old domain.
+Check that `https://mml.example.com/.well-known/openid-configuration` and `https://mymml.dynv6.net:5050/.well-known/openid-configuration` both answer with the header `App-Key`. The issuer in the answer is still the old domain.
 
 **3. Issuer:** Set the issuer in `~/medialib/identity/appsettings.json` and `~/medialib/media/appsettings.json` and restart both services together.
 

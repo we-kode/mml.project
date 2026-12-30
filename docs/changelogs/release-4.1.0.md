@@ -6,352 +6,416 @@ sidebar_position: 0
 
 # Release 4.1.0
 
-:::note
-4.1.0 is not released yet. This page collects the changes for the next release.
-:::
+Existing installations follow the [upgrade guide](#upgrade-from-402) at the end of this page.
 
 ## Deployment
 
 ### New features
 
-- The optional variable `BACKUP_PATH` mounts a folder of the host, e.g. a share of a NAS, into Media for the [backup of records](../concepts/backup.mdx). See [Backup folder](../setup/backend/07-media.md#backup-folder).
-- `FILE_UPLOAD_LIMIT` is `2g` by default instead of `100m`, because uncompressed raw files are large.
-- The initial script of the media database enables the extension `vector`, if the image offers it. See [Database](../setup/backend/03-database.md#update-env-file-and-start-service).
-- The reverse proxy serves the privacy policy at `/privacy` and the legal information at `/legal` as static pages from `CONF_TEMPLATE/staticfiles`. Before, the proxy forwarded these paths to Media, which answered with `401`, so the mobile app 3.0.9 showed an error instead of the privacy policy. A missing page answers with `404`.
-- The database and the message bus have healthchecks. Identity and Media start only when both accept connections. Before, they could start too early and restarted until the database and the message bus were ready.
-- The new service `wekode.mml.mediamtx` (MediaMTX 1.22.1, pinned by digest) delivers livestreams with WebRTC in real time and with low latency HLS as fallback. It is only started with `COMPOSE_PROFILES=livestreams`. It runs read only, without capabilities, with a memory limit (`MEDIAMTX_MEMORY`) and in its own network `wekode.mml.livestream`, which it only shares with Media and the reverse proxy, so it can not reach the database, the cache, the message bus or Identity. Only the UDP port `LIVESTREAM_UDP_PORT` (default 8189) is published, its api, RTSP and the other servers stay in the docker network or are switched off. The reverse proxy forwards only WHEP and WHIP of livestreams (`/livestream/webrtc/live/{id}/whep|whip`) and their HLS (`/livestream/hls/live/{id}/`), answers all other paths below `/livestream/` with `404`, sets `Secure`, `HttpOnly` and `SameSite=Strict` on the cookies of HLS, does not log HLS requests and allows `PATCH`. The shared TLS port limits connections to 20 per address. `LIVESTREAM_RTMP` and `LIVESTREAM_SRT` let encoders send with RTMP or SRT, both are off by default. The reverse proxy forwards `PUT /livestream/ingest/{id}` of broadcast software without buffering. `LIVESTREAM_TCP_PORT` shares the TLS port of the proxy with the media of livestreams, so listeners outside get real time without an additional port forwarding. See [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams) and [Reverse proxy](../setup/backend/05-reverse-proxy.md#livestreams).
-
-### Breaking changes
-
-- Records with invalid tags can not be saved anymore, see [Validation of tags](../concepts/records.mdx#validation-of-tags). Update the admin app together with Media: versions before 4.1.0 show no message for such records, the dialog stays open and nothing is saved.
-- `docker-compose.yml`, `default.conf.template` and `15-mml-listen.sh` have to be copied, see step 10 of the upgrade. With livestreams `LIVESTREAM_HOSTS` is required, the media server does not start without it.
-- The database runs the image `pgvector/pgvector:pg18` by default, PostgreSQL 18 with the extension pgvector for the semantic search. `POSTRES_VERSION` is no longer used, the image is set in the new variable `POSTGRES_IMAGE`. A database with another major version does not start with the new default, set `POSTGRES_IMAGE` to the matching image, see step 12 of the upgrade.
-- Genres, artists and albums are managed in the [catalog](../concepts/records.mdx#catalog): `GET /api/v2.0/media/library/{genres|artists|albums}` lists them with their usages, `POST` adds one, `GET` and `POST .../{id}` load and rename, `POST .../{id}/merge/{targetId}` merges and `POST .../deleteList` deletes them. Adding or renaming to an existing name and deleting used entries answers with `409` and the conflicting entries. The new permissions `genres.*`, `artists.*` and `albums.*` are required.
-- Covers are managed in the [cover library](../concepts/records.mdx#cover-library) with `/api/v2.0/media/cover` and the new permissions `covers.*`. Media adds the covers of all records to the library on the first start. Covers can be the [default](../concepts/records.mdx#default-covers) for genres, artists and albums.
-- `POST /api/v2.0/media/record` accepts `trackNumber` and `coverId`, a cover of the library. Requests without them keep the track number and the cover. Changed track numbers are sent to partners.
-- `POST /api/v2.0/media/upload/defaults` returns, whether a file without cover or title gets them after the upload. `POST /api/v2.0/media/ai/cover` creates a cover from a description with the optional image API (experimental).
-- Media checks the [validation of tags](../concepts/records.mdx#validation-of-tags) itself. `POST /api/v2.0/media/upload` answers with `400` and the error code for invalid files, `POST /api/v2.0/media/record` with `422` and the error codes by field for invalid metadata. An invalid regular expression for file names is rejected, when the setting is saved.
-- `GET /api/v2.0/media/shareRule` and `GET /api/v2.0/media/federation/rules` accept `genre`, `artist` and `album` to list the rules with this value.
+- [Installer](../setup/backend/installer.md) for new installations, updates, settings and backups, in the browser or the terminal.
+- Media server for [livestreams](../concepts/livestreams/index.mdx) in real time. It is optional and off by default.
+- Optional folder for the [backup of records](../concepts/backup.mdx), e.g. on a NAS.
+- The reverse proxy serves the [privacy policy and legal information](../setup/backend/05-reverse-proxy.md#privacy-policy-and-legal-information).
+- Uploads up to 2 GB are allowed by default.
 
 ### Bug fixes
 
-- Choosing another genre for a bitrate removes the bitrate from the old genre. Before, the old genre kept it and was listed again.
-- The message bus stores its data in the named volume `wekode.mml.mbus.data`. Before, the data was in an anonymous volume and was lost with `docker compose down` or when the container was removed. Events for groups and clients that Media had not received yet were lost, e.g. a blocked client kept its share links. Existing `.env` files keep working without changes.
+- Identity and Media wait on start until the database and the message bus are ready.
+- Messages of the message bus are kept when its container is removed.
+- The databases are created on a new installation.
+
+### Breaking changes
+
+- The deployment files have to be replaced and a new folder is required, see [step 3](#3-replace-the-deployment-files) and [step 4](#4-create-the-new-folders) of the upgrade.
+- The database uses another image, which is set in `POSTGRES_IMAGE`. `POSTRES_VERSION` is no longer used, see [step 5](#5-update-the-env-file) of the upgrade.
 
 ## Identity and Media
 
 ### New features
 
-- **Approval of devices:** a newly registered device receives no data until an admin saves it. **Registered devices are approved and notice nothing.** Admin apps before 4.1.0 approve with their normal save. `GET /api/v2.0/identity/client` returns `approved`, the client list returns `isApproved` and filters with `pending`. Media refuses favorites, settings, stored data, announcements, covers and stored searches of a waiting device with `403`. The migration adds columns to the clients. See [Approval](../concepts/clients.mdx#approval).
-- **Confirmation code:** an optional code of 4 digits, which the admin compares or enters before the approval. `GET` and `PUT /api/v1.0/identity/settings/registration` with the new permission `settings.registration`, `POST /api/v1.0/identity/client/{id}/confirm`. Off by default. The migration adds the table `setting`. See [Confirmation code](../concepts/clients.mdx#confirmation-code).
-- **Signed connection settings:** Identity signs the server name and the app key of the connection settings QR code, so registered devices recognize the codes of their own server. The key is created as `wekode.mml.connection.pem` in `IDENTITY_SECRETS_PATH` on the first start. `GET /api/v1.0/identity/client/connection_settings` returns the `signature` and accepts the `serverName` of the admin app, `GET /api/v2.0/identity/client` returns the `connectionKey`. See [Change the server](../concepts/clients.mdx#change-the-server).
-- Media copies records as MP3 with their tags to a [backup folder](../concepts/backup.mdx) and updates the tags, when records, genres, artists, albums or covers change. Files are never deleted. New endpoints below `/api/v2.0/media/backup`: `GET status`, `POST connect`, `POST disconnect`, `GET`/`POST settings`, `POST preview`, `GET session`, `GET browse`, `POST records`, `GET`/`POST`/`DELETE records/{id}`, `POST records/{id}/retry` and `POST records/{id}/rename`. `POST /api/v2.0/media/upload` accepts the form field `Backup` with `{ "session": n, "sessionName": "..." }`, the lists of records the filter `backupStates` (0 not backed up, 1 backed up, 2 waiting, 3 problem). The new permissions `settings.backup` and `records.backup` are required. The migrations add the table `record_backups` and run automatically on start.
-- Media accepts M4A, M4B, MP4, FLAC, Ogg, Opus, WAV and AIFF files and converts them to MP3, see [Formats](../concepts/records.mdx#formats). `GET /api/v2.0/media/upload/formats` returns the accepted file extensions.
-- `POST /api/v2.0/media/upload` accepts the metadata as json in the form field `Tags` and a new cover in the form file `Cover`. They replace the tags of the file. With `Tags` a file, which the library already contains, is answered with `409`. `POST /api/v2.0/media/upload/defaults` also returns `coverId` and `coverFileName`.
-- Files downloaded with a [share link](../concepts/sharing.mdx#download-links) contain the current metadata and the cover as ID3 tags.
-- Optional AI processing of records: transcription, preparation with a prompt per genre, one generated title of at most 7 words for records titled by their file name, full-text search in transcripts and, with pgvector, semantic search and similar records. Only OpenAI compatible APIs are used (`/v1/audio/transcriptions`, `/v1/chat/completions`, `/v1/embeddings`). Long recordings are split into segments and prepared in parts with an outline of the whole recording, answers are never limited. New endpoints of admins: `GET`/`POST /api/v2.0/media/ai/settings` (API keys only written and stored encrypted), `POST /api/v2.0/media/ai/test/{transcription|chat|embedding}` (tests the settings in the body before they are saved), `GET`/`POST /api/v2.0/media/ai/templates`, `DELETE /api/v2.0/media/ai/templates/{id}`, `GET`/`POST /api/v2.0/media/ai/genres`, `POST /api/v2.0/media/ai/jobs` (body with `failedOnly`, `filter`, `skip` and `take`), `POST /api/v2.0/media/ai/jobs/{recordId}/retry`, `DELETE /api/v2.0/media/ai/jobs/{recordId}` (cancels a pending or running job), `POST /api/v2.0/media/ai/backfill`, `POST /api/v2.0/media/ai/reprocess` and `PUT /api/v2.0/media/record/{id}/transcript`. New endpoints of clients and admins: `GET /api/v2.0/media/ai/status`, `GET /api/v2.0/media/record/{id}/transcript` and `GET /api/v2.0/media/record/{id}/similar`. Records return `hasTranscript`. The search of `record/list` and `record/listFolder` also finds the words of transcripts and semantic matches. Settings starting with `Ai` are no longer read or written by `/api/v2.0/media/settings/{key}`. Transcripts are not sent to partner instances. The migration adds the tables `record_transcripts`, `ai_jobs`, `ai_prompt_templates`, `ai_genre_settings` and the column `title_from_file_name` of `records` and runs automatically on start; the table `record_embeddings` is created on start, if the database offers pgvector. See [AI processing](../concepts/ai.mdx).
-- Titles are created per genre from the beginning of the text or from its content, see [Titles](../concepts/ai.mdx#titles). For genres, which are not transcribed, the beginning is used, so titles and languages can be suggested for all own records. `POST media/ai/genres` accepts `titleMode`.
-- `GET media/ai/suggestions/{recordId}` states which values the AI can suggest, `POST media/ai/suggestions/{recordId}/title` and `/language` suggest them. They need only `records.edit`. `POST media/ai/models/{api}` lists the models of an API.
-- Lyrics and poems are prepared with the lines and pauses of the recording and are no longer cut into halves, so verses, chorus and stanzas match.
-- The prompts of the built-in templates are clearer, returning lines of a chorus are found before the preparation, labels are written in the language of the text for 22 European languages and chat requests use a low temperature.
-- The AI settings contain a shared endpoint with API key (`sharedEndpoint`, `sharedKey`), which is used for all APIs without an own base URL.
-- Suggestions for title and language transcribe only as much audio as needed and go before running jobs.
-- Records are transcribed in independent parts of at most 30 seconds with the language of the record, so the transcription model does not repeat the same words, return only notes or use a wrong language. See [Long recordings](../concepts/ai.mdx#long-recordings).
-- On start, the log shows `'TLS:Cert' configured. Listening on https.`, if a certificate is configured. Without a certificate it still shows that the service listens on http.
-
-- Share links can allow listening to their records in the browser. The share page then shows a **Listen** button, which opens one player with a list of the records and their titles. The titles are only loaded on **Listen**, the page itself contains none. **Listen** uses up a single-use link; afterwards only the open page can play its records. If clients may not choose the link settings, the new client setting of the admin app applies. It is off after the update and on for new installations. New links of admins and of clients who choose the settings themselves can only be downloaded, if they are created with an older app. The migration adds the columns `allow_listening` and `listen_grant_hash` to `share_links` and runs automatically on start. See [Download links](../concepts/sharing.mdx#download-links).
-
-- The waveform of the players: the Media service measures the loudness of every record once and returns it with `GET /api/v2.0/media/stream/{id}/peaks` to clients and admins, who may view the record. Records indexed before the update are measured in the background, the newest first. The migration adds the table `record_peaks` and runs automatically on start. See [Waveform](../concepts/records.mdx#waveform).
-- Admins see the usage of the storage of the records and of the server in the admin app. See [Storage usage](../setup/backend/operations.md#storage-usage).
-
-- Media stores a copy of the offline playlists of clients. New endpoints of clients: `GET /api/v2.0/media/favorite/state`, `POST /api/v2.0/media/favorite/changes` (at most 500 changes), `GET /api/v2.0/media/favorite`, `GET /api/v2.0/media/favorite/{id}/entries` and `DELETE /api/v2.0/media/favorite`. Admins copy the playlists of one client to another with `POST /api/v2.0/media/favorite/transfer`. The requests of a client are limited to 300 per minute and 10 deletions per hour, above the limit Media answers with `429` and `Retry-After`. A client keeps at most 1000 playlists and 50000 saved records on the server; new playlists and records above the limit are ignored and reported with `limitReached`, deletions are always applied. When a client is deleted, Media deletes its playlists. The migration adds the tables `favorite_lists`, `favorite_entries` and `favorite_states` and runs automatically on start. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
-
-- Media stores a copy of the personal settings of clients. New endpoints of clients: `GET /api/v2.0/media/clientSettings`, `PUT /api/v2.0/media/clientSettings` with `{ "payload": {...}, "transferRevision": n }` and `DELETE /api/v2.0/media/clientSettings`. The payload is a json object with `version`, `categories` and `values` of at most 16 KB; Media does not interpret the values. `PUT` answers `409`, if settings were transferred to the client meanwhile. Admins copy the settings of one client to another with `POST /api/v2.0/media/clientSettings/transfer`. The requests of a client are limited to 30 per minute. When a client is deleted, Media deletes its settings. The migration adds the table `client_settings` and runs automatically on start. See [Settings backup](../concepts/clients.mdx#settings-backup).
-
-- Media counts the plays of streamed records as anonymous statistics, the listeners of livestreams are sampled by Media itself (see below). New endpoints: `POST /api/v2.0/media/statistics/report` for clients (at most 50 plays, 60 requests per minute) and `GET /api/v2.0/media/statistics/status`, `summary`, `top` (ranked by `plays`, `time` or `skipRate`), `trends`, `discovered`, `genres`, `heatmap`, `timeline` and `unplayed` for admins. Only counters per day, hour and year are stored, never a client id. The new settings `StatisticsEnabled`, `StatisticsRetentionDays` and `StatisticsYears` are saved with the existing settings endpoint. The migration adds the tables `stats_record_daily`, `stats_livestream_daily`, `stats_hourly`, `stats_daily`, `stats_record_yearly`, `stats_livestream_yearly`, `stats_heatmap_yearly` and `stats_month_yearly` and runs automatically on start. See [Statistics](../concepts/statistics.mdx).
-- Media counts the devices streaming records per hour and day itself, without the record and independent of the reports of the apps. `GET /api/v2.0/identity/client/statistics` returns with `sharingStatistics`, how many devices report their plays.
-- Identity knows which clients are online. New endpoints of clients: `POST /api/v2.0/identity/client/heartbeat` with `{ "listening": true|false }` and `DELETE /api/v2.0/identity/client/heartbeat`. The client list returns `isOnline` and `isListening` and filters with `online`. Changes are sent at once to admins connected to the socket `/hub/client/status` (`CLIENT_STATUS_CHANGED`). The status is kept in memory only. See [Online status](../concepts/statistics.mdx#online-status).
-
-- Livestreams have source types: internet radio, Icecast or HLS, sound card or virtual sound card of the server, channel of a channel server (a server, which lists its channels at `GET /api/v1/channels` and sends them with WHEP), WebRTC source (WHEP), OBS, browser or encoder sending with WHIP, camera or encoder pulled with RTSP or SRT, encoder sending with RTMP, SRT or RTSP and broadcast software sending like to Icecast. Credentials of sources are stored encrypted with keys in `Livestreams:KeysPath` and are never returned. The keys are encrypted with a secret, which Media creates on the first start in the new folder `LIVESTREAM_KEY_PATH` (default `./media/livestream-key`), or with an own secret in `LIVESTREAM_KEY_SECRET_FILE`. Admins remove or replace stored credentials with `removeSecret`, or remove them at once with `DELETE /api/v2.0/media/livestream/{id}/secret`, which connects the source without credentials from then on. User name, password and credential query parameters in urls, e.g. `token`, `key`, `sig`, `jwt` or `X-Amz-*`, are moved into the encrypted credentials. Put tokens, which are part of the path of an url, into the token field instead. Credentials for sending to a livestream are random, created once and only their hash is stored. `DELETE /api/v2.0/media/livestream/{id}/pushCredentials` removes them. Sources may not point to the server itself or to the other services of the deployment, see [Livestreams](../setup/backend/07-media.md#livestreams). New endpoints of admins: `POST /api/v2.0/media/livestream/{id}/start` and `/stop`, `POST /api/v2.0/media/livestream/{id}/pushCredentials`, `GET /api/v2.0/media/livestream/devices` (sound cards of the server, with `virtual=true` the sources of its PulseAudio or PipeWire server for virtual sound cards) and `POST /api/v2.0/media/livestream/channels` with `filter`, `skip` and `take`, which loads the channels of a channel server. The livestream list and `GET /api/v2.0/media/livestream/{id}` return `kind` (`0` audio, `1` video). Sound cards, channels of a channel server and broadcast software sending like to Icecast are always saved as audio. The migration adds the columns `source`, `protected_secret`, `push_secret_hash`, `enabled`, `kind` and `migrated` to `livestreams`, renames `provider_type` to `source_type`, removes `url` and runs automatically on start. Existing livestreams become internet radio sources, which connect only while somebody listens. Their url is kept without user name, password, query and fragment, so credentials have to be entered again. Admins see these livestreams as migrated.
-
-- `POST /api/v2.0/media/livestream` returns the id of the created or changed livestream as `recordId`.
-- Media sends the state of livestreams over the new SignalR hub `/hub/livestream`: `LIVESTREAM_STATUS` to admins and to apps in the groups of the livestream, `LIVESTREAM_LISTENERS` (listening clients and clients with HLS, a client with several connections counts once, admins are not counted) and `LIVESTREAM_DIAGNOSTICS` (restarts in 24 hours and last error of sources connected by Media) only to admins. `SubscribeLevels(id)` and `UnsubscribeLevels(id)` send the loudness of a livestream (`LIVESTREAM_LEVELS`, 20 times per second, overall level and 8 bands) to admins and to apps, which may listen to it. The livestream list and `GET /api/v2.0/media/livestream/{id}` return `state`, admins also receive `listeners` and `fallbackListeners`, and in the details `restarts` and `lastError`. A listening session is kept only while its app holds a connection to the hub, which closes when the token expires and is connected again by the app: sessions are ended within seconds, when the hub connection is missing for 2 minutes, the livestream is removed from the groups of the app, the app is deleted or the livestream is stopped. Hub connections of apps are closed, when their groups change or a livestream, whose loudness they subscribed, is removed from their groups. An app may play 2 livestreams at the same time (`MediaMtx:MaxSessionsPerClient`), admins have no limit. The anonymous statistics sample the started and online minutes and the listening clients of every livestream once per minute and count the different clients per hour and day with keyed hashes only in memory, without storing client ids. New endpoint of admins: `GET /api/v2.0/media/statistics/livestreams` returns per livestream the peak and average of clients listening at the same time (without admins), the share of HLS, the average of different clients per day, the average listened minutes per client and day and the availability, with values per hour for periods up to 2 days and per day otherwise. The key figure `livestreamSeconds` of `summary` is the sum of these samples. The different clients listening to any livestream are counted per hour and day as well: `heatmap` returns `averageLivestreamListeners` per cell and `timeline` returns `livestreamListeners` per day or year. The migration adds the table `stats_livestream_hourly`, the column `clients` of `stats_livestream_daily`, columns of `stats_livestream_yearly` and the livestream listeners of `stats_hourly`, `stats_daily`, `stats_heatmap_yearly` and `stats_month_yearly`, and runs automatically on start.
-- Media configures the paths of the media server of livestreams, compares them with the livestreams every 30 seconds and at once after changes, and creates them again after a restart of the media server. The state of every livestream (stopped, connecting, online, standby, source lost, offline or error) is queried every second. The media server asks Media on the internal port `MediaMtx:HookPort` (5053) to authenticate every request: listeners need a valid token and must be admins or in a group of the livestream, encoders need the credentials for sending of the livestream. Requests are limited to 60 per minute and address (IPv6 per /64 network), a listening session ends after 24 hours at the latest. If the media server rejects the source of one livestream, only this livestream is in error. Hosts of pulled sources are checked again before every connection. New endpoint: `GET /api/v2.0/media/livestream/capabilities` returns the paths for listening with WebRTC (`whep`) and HLS (`hls`). Admins also receive in `ingest` the paths for sending with WHIP (`whip`) and like to Icecast (`icecast`) and the ports of RTMP (`rtmp`) and SRT (`srt`), which Media reads from the media server and which are `null` while switched off. Media connects sound cards (ALSA), virtual sound cards (PulseAudio, PipeWire), internet radio, Icecast and HLS sources itself and sends them as Opus with 10 ms frames, so their delay is as low as their source allows. Credentials of these sources never appear in the arguments of ffmpeg: Media requests the sources itself and reads HLS sources for ffmpeg through an internal proxy, which sends credentials only to the host of the source. Broadcast software sends with `PUT /livestream/ingest/{id}` like to an Icecast server, encoders send with RTMP or SRT to `ingest/{id}` and Media transcodes their audio to Opus. Sources connected on demand start with the first listener and stop 30 seconds after the last one. Failed connections start again after 1 to 30 seconds. New endpoint of admins: `POST /api/v2.0/media/livestream/test` checks within 10 seconds, whether a source can be reached with its credentials and sends a supported format. Besides `code` it returns the cause in `reason` (`HOST_NOT_FOUND`, `CONNECTION_REFUSED`, `HOST_UNREACHABLE`, `TIMEOUT`, `TLS_FAILED`, `HTTP_ERROR` with `status`, `TOO_MANY_REDIRECTS`, `FORBIDDEN_TARGET`, `UNSUPPORTED_FORMAT` and `NOT_A_PLAYLIST` with `contentType`, `EMPTY_RESPONSE`), or `null`, if it is not known. For a channel of a channel server the test searches the chosen channel on all pages of the channel list: `UNKNOWN_CHANNEL`, if the channel server does not list it, and no error but the reason `CHANNEL_NOT_LIVE`, if it does not send at the moment. See [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams).
-
-- Clients request a copy of the data the server stores about them: `GET /api/v2.0/identity/client/data` returns name, device, registration, last activity and groups, `GET /api/v2.0/media/clientData` the backed up playlists with their entries, the backed up settings, the active share links and the announcements addressed to the client. Both are limited to 3 requests per client in 10 minutes, above the limit they answer with `429`. See [Stored data](../concepts/clients.mdx#stored-data).
-- Identity records the answer of a client to the [privacy consent](../concepts/clients.mdx#privacy-consent) and its changes: `POST /api/v2.0/identity/client/consent`, at most 20 requests in 10 minutes. `GET /api/v2.0/identity/client/data` returns the answers. They are deleted with the client.
-- Clients hide records and livestreams of their groups: `record/list`, `record/listFolder` and `stream/next`, `stream/previous` and `stream/upcoming` of the player accept `excludedGroups` in the body and `livestream/list` in the query. A record stays visible while it is in another group of the client; admins are not filtered. New endpoint of clients: `GET /api/v2.0/media/group/mine` returns the groups of the client. See [Hide groups in the app](../concepts/groups.mdx#hide-groups-in-the-app).
-- Selection filters can be inverted: the filter of `record/list`, `record/listFolder` and the player navigation accepts the list `inverted` with the names of the filters, which return the records matching none of their values, records without the tag included: `artists`, `genres`, `albums`, `languages` (each including its names), `groups`, `instances` and `syncStates`. `GET /api/v2.0/media/federation/audit` accepts `inverted` with `status`, `action`, `direction` and `instance`, and `POST /api/v2.0/identity/client/list` with `groups`. Shared searches keep the inverted tags in `exclude`. See [Records](../concepts/records.mdx).
-- Identity counts registrations, deletions (by the admin or by the client) and the clients using the app per day without storing the client. Admins load them with `GET /api/v2.0/identity/client/statistics?from=&to=` (at most 3660 days), which also returns the registered clients per system as `ios` and `android`. The migration adds the table `client_activity`, fills it with the registration dates of the existing clients and runs automatically on start. See [Devices](../concepts/statistics.mdx#devices).
-- Admins have [roles with permissions](../concepts/admins.mdx#roles-and-permissions). Every endpoint for admins requires a permission, otherwise it answers with `403`. Withdrawn permissions and deleted admins take effect immediately. New endpoints: `GET`, `POST /api/v1.0/identity/role`, `GET`, `POST /api/v1.0/identity/role/{id}`, `POST /api/v1.0/identity/role/deleteList`, `GET /api/v1.0/identity/role/catalog` (permissions and the permissions they require) and `GET /api/v1.0/identity/user/permissions` (permissions of the logged in admin). `POST /api/v1.0/identity/user/create` and `POST /api/v1.0/identity/user/{id}` accept the ids of the `roles`, without them the roles are kept. `POST /api/v1.0/identity/user/{id}/resetPassword` replaces the [password of another admin](../concepts/admins.mdx#reset-a-password) by a one-time password, which is returned once. It needs the new permission `admins.resetPassword` and answers with `403` and `MORE_PERMISSIONS`, if the admin has permissions the current one lacks. A new `password` in `POST /api/v1.0/identity/user/{id}`, which older admin apps send, follows the same rules, so the own password is only changed with the current one (`409` and `OWN_PASSWORD`). `GET /api/v1.0/identity/user/{id}` returns `canResetPassword`. Admins have no permissions until they changed an initial or one-time password to another one with `POST /api/v1.0/identity/user`; before, only the admin app asked for it. Media loads the permissions from Identity and discards them with the new event `AdminPermissionsChanged` (`WeKoDe.MML.Messages` 1.5.0).
-- Identity stores the [personal settings](../concepts/admins.mdx#personal-settings) of admins: `GET`, `PUT` and `DELETE /api/v1.0/identity/user/settings` with a json object of simple values of at most 16 KB. The migration adds the table `admin_setting` and runs automatically on start.
-- Share rules have an optional name: `name` in `GET` and `POST /api/v2.0/media/shareRule`, at most 1000 characters. A request without `name` keeps the current name, an empty name removes it. The search of the rules also finds their names.
-- Records can have several [languages](../concepts/records.mdx#languages). Media stores their ISO 639 codes instead of names and supports 150 languages. The api still accepts and returns names in `language`, now always the German ones, so older apps show the same flags; for the new languages they show 🏁. The language filter finds records in several languages, `language/languages` returns single languages and its search knows the German, English, Russian and Ukrainian names. The migration converts the existing languages, merges different spellings and runs automatically on start.
+- New devices receive data only after an admin [approved](../concepts/clients.mdx#approval) them, optionally with a [confirmation code](../concepts/clients.mdx#confirmation-code). Registered devices stay approved.
+- [Roles and permissions](../concepts/admins.mdx#roles-and-permissions) for admins.
+- Admins can [reset the password](../concepts/admins.mdx#reset-a-password) of other admins and manage their [sessions](../concepts/admins.mdx#sessions).
+- [Livestreams](../concepts/livestreams/index.mdx) in real time from many sources, e.g. internet radio, sound cards, OBS, BUTT and cameras, also with video.
+- [AI processing](../concepts/ai.mdx): transcripts, suggestions for titles and languages, search in spoken words and similar records. It is optional and off by default.
+- [Catalog](../concepts/records.mdx#catalog) for genres, artists and albums and a [cover library](../concepts/records.mdx#cover-library).
+- [Backup of records](../concepts/backup.mdx) to a NAS or another folder.
+- More [formats](../concepts/records.mdx#formats) for uploads, e.g. M4A, FLAC, Ogg and WAV. They are converted to MP3.
+- Records can have several [languages](../concepts/records.mdx#languages), 150 languages are supported.
+- Anonymous [listening statistics](../concepts/statistics.mdx) and the [online status](../concepts/statistics.mdx#online-status) of devices.
+- Backup of the [offline playlists](../concepts/offline_playlists.mdx#backup-on-the-server) and [settings](../concepts/clients.mdx#settings-backup) of devices, which can be moved to a new device.
+- [Privacy consent](../concepts/clients.mdx#privacy-consent) of users and a copy of their [stored data](../concepts/clients.mdx#stored-data).
+- Share links can allow listening in the browser, see [Download links](../concepts/sharing.mdx#download-links). Downloaded files contain the current tags and the cover.
+- [Share rules](../concepts/sharing.mdx#who-may-share) can have a name.
+- Users can [hide groups](../concepts/groups.mdx#hide-groups-in-the-app), and filters can be inverted.
+- [Waveform](../concepts/records.mdx#waveform) of records for the players.
+- [Storage usage](../setup/backend/operations.md#storage-usage) of the server.
 
 ### Bug fixes
 
-- **Security:** a captured token request of a device can not be sent again. Devices sign a nonce of the new endpoint `GET /api/v2.0/identity/client/nonce`, which is valid for 2 minutes and once. After the first login with a nonce Identity refuses requests of this device without one. **No device has to register again:** apps before 4.1.0 keep working as before, and new apps work with older servers. The migration adds the column `nonce_required`.
-- **Security:** failed logins of admins are slowed down. After 5 failed logins with a name from one address the next ones have to wait 5 seconds up to 15 minutes, after 50 failed logins with any names the address waits 15 minutes. The answer is `429` with `Retry-After`. Accounts are never locked and devices are not affected.
-- **Security:** changing groups of several clients at once takes effect at once in Media. Before, a client, which kept sending requests, kept the withdrawn groups. Media also loads the groups of a client again after 5 minutes at the latest.
-- **Security:** changing the own password ends all other sessions of the admin. Ended sessions are refused at once with `401` by Identity and without permissions by Media. Before, their access token stayed valid until it expired.
-- **Security:** registration tokens expire in the cache with their interval (`REGISTRATION_TOKEN_INTERVAL_MIN`) and can be used by one registration only, also if several arrive at the same time. Before, the last token stayed valid, if Identity stopped while the registration was open. Tokens left by older versions are not accepted anymore.
-- **Security:** deleting an admin also deletes the share links of the admin. Links of admins deleted before are removed, when they are opened.
-- Uploaded records with a track number of 1440 or more no longer get the date of the following day. The date of existing records is not changed.
-- Files with the same name, which are uploaded at the same time, no longer replace each other.
-- Deleting the bitrate of a genre without records or the last synchronization rule with it no longer removes the AI setting of the genre. Deleting the bitrate also keeps genres used by a synchronization rule.
-- When a client is deleted, Media also deletes the share links the client created and removes the client from the recipients of announcements; announcements without recipients left are deleted. Identity ends the online status of a client deleted by the admin at once. Before, both were kept.
-
-- Internet radios, HLS sources and broadcast software are read in real time. Before, their audio was sent in blocks of up to a second, which made the low latency players speed up and distort it. After a restart of Media the paths of the media server are kept, if they did not change, so running livestreams and their listeners are no longer disconnected.
-- Identity and Media use `Microsoft.Bcl.Cryptography` 10.0.16. Before, `Microsoft.IdentityModel.Tokens` resolved the version 10.0.2, in which crafted JSON or CBOR input can use excessive CPU (GHSA-jhxf-6qff-p2jg).
-- Identity uses ASP.NET Core Identity and Entity Framework Core 10.0.16. Version 10.0.14 had a denial of service through costly Unicode normalization of crafted input (GHSA-fq9x-gv3c-8fxr) and through passkey requests of signed in users (GHSA-47j5-f64q-w7xc).
-- Identity and Media use OpenIddict 7.10.1. Version 7.8.0 allowed reused refresh tokens to stay valid while their chain is revoked (GHSA-46m5-h4wg-43f6, GHSA-7rcv-637m-gmc3) and did not validate authorization entries completely (GHSA-cxgj-hwwh-855g). If a refresh token of an admin is used again after `OpenId:RefreshTokenReuseLeewaySeconds`, the admin has to log in again. The registrations of mobile clients are not affected.
-- Stopping or changing a livestream no longer shows `Broken pipe` or `400 Bad Request` as last error. Media stops the publisher of the source before it removes the path from the media server and starts it only after the path is configured. The last error of a source disappears, once the source runs again for a minute.
-- `https` sources of livestreams need root certificates in the certs folder. The folder mounted to `/etc/ssl/certs` replaces the root certificates of the images, without them every public `https` source failed with **Source not reachable**. Copy the trust store of the server, e.g. `/etc/ssl/certs/ca-certificates.crt`, into the certs folder, see [Trusted root certificates](../setup/backend/02-certificates-and-keys.md#trusted-root-certificates).
-- Internet radios, which redirect to their stream, are reachable. Media follows up to 5 redirects of sources, only to `http` and `https` and to allowed hosts, and sends credentials only to the source itself.
-- Filters by the names of artists, genres or albums, e.g. of the voice search of Android Auto and of shared searches, no longer fail with `500`. The database could not run them, since the search patterns were built inside the query.
-- **Next** and **Previous** of admins keep the search text and the filters. Before, the filters were added to the join of the languages and had no effect.
-- **Next** and **Previous** in the player follow the order of the list. Before, records with the same date, e.g. from a date tag without time, were ordered differently in the list and in the player, so the player could skip records or jump to another day. The list also keeps this order across its pages.
-
-- A restart or short outage of PostgreSQL or RabbitMQ no longer crashes the services. Database requests are retried up to 3 times; changes made in one transaction, such as saving an uploaded record, are not retried and fail as a whole. If the outage lasts longer, the request answers with `503 Service Unavailable` and `Retry-After: 5` instead of `500`. See [Outages of the database or the message bus](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
-- On start, both services wait up to 60 seconds for the database. Media also waits for the message bus to subscribe to the events.
-- Media no longer stops, if the migration of the bitrates or covers fails. The migration runs again on the next start.
-- Identity stores the events for groups and clients together with the change in the database and sends them afterwards. Events created while RabbitMQ is not available are sent, when it is available again. The migration adds the table `outbox_message` and runs automatically on start.
-- The Identity CLI no longer connects to RabbitMQ. Changes made with the CLI are sent by the identity service.
-- Streaming a livestream, which is deleted at the same time, answers with 403 instead of an internal server error.
-- `GET /api/v2.0/media/livestream/{id}` returns only `recordId` and `title` to clients and answers with `403`, if the livestream is not in one of the groups of the client. Before, every client received the internal address of the livestream source, which can contain credentials. Admins still receive all settings.
-- Media no longer returns the names of groups to clients. `groups` is empty for clients in the livestream list and in `list`, `{id}` and `check` of `/api/v2.0/media/record`. Admins still receive the groups. The apps do not use the groups of records and livestreams, so older apps keep working.
+- **Security:** the login of admins and devices is better protected against guessed passwords and reused requests.
+- **Security:** changed groups, withdrawn permissions and ended sessions take effect at once.
+- **Security:** registration codes expire reliably and can be used only once.
+- **Security:** the address of livestream sources and the names of groups are no longer visible to devices.
+- **Security:** known vulnerabilities in used packages are fixed.
+- Short outages of the database or the message bus no longer crash the services, see [Operations](../setup/backend/operations.md#outages-of-the-database-or-the-message-bus).
+- **Next** and **Previous** follow the order of the list and keep the search and the filters.
+- Random playback reaches every record.
+- Filters by the names of artists, genres or albums no longer fail.
+- Saving a device, record or livestream no longer changes its groups.
+- Files with the same name can be uploaded at the same time.
+- Records with a high track number no longer get a wrong date.
+- Choosing another genre for a bitrate removes it from the old genre.
+- When a device or an admin is deleted, the share links are deleted as well.
 
 ### Changes
 
-- New records are always compressed. If no bitrate is set, Media stores 192 kbit/s in the settings on the first start. Before, records were stored without compression. Existing records are not changed. Set a higher bitrate, up to 320 kbit/s, to keep the quality of MP3 files.
-- Genres, artists, albums and covers are no longer deleted automatically, when the last record using them is deleted or changed. They are deleted in the catalog. Before, a value used only by a share rule was deleted together with the rule.
-- Names of genres, artists and albums, which only differ in upper and lower case or surrounding spaces, are the same value for new and changed records. Existing duplicates are kept and can be merged in the catalog.
-- Identity creates one session per admin login and stores the description of the device sent with the login (`device_info`, operating system and app version). The logout ends only the session of the current device. Before, it logged the admin out on all devices. A token without a session still ends all sessions on logout. New endpoints of the logged in admin: `GET /api/v1.0/identity/user/sessions`, `DELETE /api/v1.0/identity/user/sessions/{id}` and `POST /api/v1.0/identity/user/sessions/revokeAll`. See [Sessions](../concepts/admins.mdx#sessions).
-- The [share pages](../setup/backend/07-media.md#style-the-share-pages) use the new default colors of the apps and show their texts in Ukrainian, if the browser uses Ukrainian. Their card, buttons, record count and player list have the calmer look of the apps: the buttons are tonal, the playing record is marked like a selected row, and the record count is a small tag. The default `styling.json` contains the new colors, the new color roles `surfaceContainer`, `surfaceContainerHigh`, `secondaryContainer` and `onSecondaryContainer` and the Ukrainian title `uk`. An own `styling.json` keeps working; missing color roles use the default colors.
+- New records are always compressed, with 192 kbit/s by default.
+- Unused genres, artists, albums and covers are no longer deleted automatically.
+- Upper and lower case no longer creates duplicate genres, artists and albums.
+- **Logout** of an admin ends only the session of the current device.
+- The [share pages](../setup/backend/07-media.md#style-the-share-pages) have a new design and are available in Ukrainian.
 
 ### Breaking changes
 
-- `GET /api/v2.0/media/livestream/stream/{id}` is removed. Apps before 4.1.0 show that the livestream is not reachable, when it is played. The list and the details of livestreams keep working.
-- Media needs the folder `LIVESTREAM_KEY_PATH` writable by the docker user or an own secret in `LIVESTREAM_KEY_SECRET_FILE` and does not start without one of them, see step 9 of the upgrade.
-- `GET /api/v2.0/media/livestream/{id}` no longer returns `url` and `providerType` to admins. Admin apps before 4.1.0 show an empty url. Saving with an empty url keeps the source, a new url replaces it with an internet radio source.
+- Apps before 4.1.0 can not play livestreams anymore.
+- Existing livestreams lose the credentials in their address, they have to be entered again.
+- Records with invalid tags can no longer be saved, see [Validation of tags](../concepts/records.mdx#validation-of-tags). Admin apps before 4.1.0 show no message for them.
 
 ## Admin app
 
 ### New features
 
-- New devices are approved with **Approve** at the end of the registration. Closing the dialog before asks, whether to reject the device or to decide later. Waiting devices are marked in the list and found with the filter **Waiting for approval**. **Settings → Devices** sets the [confirmation code](../concepts/clients.mdx#confirmation-code), which is checked in the step **Validation**. The registration app offers the same steps.
-- The connection settings QR code contains the signature of the server. The app explains, if the login failed too often or if a role has permissions the admin lacks.
-- The API keys of the [AI settings](../concepts/ai.mdx) can be shown while they are entered.
-- Records can be [backed up](../concepts/backup.mdx) to a NAS or another folder of the server. **Settings → Upload → Backup** turns the backup on and off and composes the names of folders and files of parts with a preview. Records of raw files are backed up with their upload, the form of a record shows its file and links existing ones, and the filter **Backup** finds records with problems. Servers without a backup folder show only a hint in the settings, older servers nothing.
-- **Upload raw files** (`Ctrl+Alt+A`) tags the raw files of a folder one after another and uploads them, so no external tag editor is needed. See [Tagging raw files](../concepts/records.mdx#tagging-raw-files).
-- The upload page shows the three ways to upload with their shortcuts. Besides MP3 also M4A, M4B, MP4, FLAC, Ogg, Opus, WAV and AIFF files can be uploaded. Servers before 4.1.0 still only get MP3 files.
-- **Settings → AI → Use AI features** switches all AI features on or off, they are off by default. **AI processing** below it enables the title generation and sets the transcription, chat and embedding APIs with a connection test of the entered values, whose result is shown in the dialog, the context window and the reasoning (model default, effort level or thinking on/off). The page **AI**, shown only while the AI processing is enabled, has the lists **Genres**, **Jobs** (updated live with step and progress of running jobs, cancel and retry) and **Templates** with filter field and filter tags like the other lists: it sets per genre whether it is transcribed and with which prompt, manages prompt templates and shows the jobs. The record dialog shows and edits the transcript and exports it as formatted PDF. The record list transcribes selected records with **Transcribe**, the record dialog shows similar records. Needs Media 4.1.0. See [AI processing](../concepts/ai.mdx).
-- The explanations in the forms of the AI processing and of the share links stand below the settings instead of behind an info icon.
-- The AI button in the fields **Title** and **Language** of a record suggests a value, also without permissions of the AI area, see [Suggestions](../concepts/ai.mdx#suggestions-for-title-and-language).
-- **Shared endpoint** in the AI settings sets base URL and API key once for transcription, preparation, semantic search and covers. Each area can still use an own endpoint. Needs Media 4.1.0.
-- The AI settings suggest the models of the entered API, other names can still be typed. **AI → Genres** selects, whether titles are created from the beginning of the text or from its content.
-- The forms of the settings, AI genres and AI templates stay open in the side pane after saving, like the form of a record, and the list is updated in place. If saving fails, the entered values are kept.
-- While a record is processed by the AI, **Process again** in its transcript is disabled. When the processing is finished, an open form shows the new texts and the generated title; unsaved changes are kept. `GET media/ai/jobs/{recordId}` returns whether a record is processed.
-- **Livestreams** show their state, listeners and level live and are started and stopped in the list. The dialog sets the source type with help and expected delay, credentials only written, a connection test, which names the cause and a hint, if it fails, the channel of a channel server from a list, which loads while scrolling, credentials for sending with the addresses for OBS, BUTT, RTMP and SRT, the state of the source and listening in real time. The statistics show the usage of the livestreams. Long times and large numbers in the statistics are shortened, the exact value is in the tooltip and the export. Needs Media 4.1.0, older servers show a hint. See [Livestreams](../setup/administration-app.mdx#livestreams).
-- **Settings → Appearance** sets the mode (System, Light, Dark), the colors (Default, system colors or one of twelve palettes) and the language (system, German, English, Russian or Ukrainian with flags). The app uses new default colors: anthracite surfaces with a technical blue. See [Appearance and language](../concepts/appearance.mdx).
-- The app is available in Ukrainian.
-- Animations and QR codes use the colors of the chosen palette. QR codes stay dark on light in the dark mode, so they can be scanned.
-- The navigation marks the selected page with a filled icon. Chips, text fields (now outlined) and dialogs use the Material 3 color roles.
-- **Settings → Storage** shows the usage of the storage of the records and of the server and database as bars. If a storage reaches the threshold set in **Warn from** (90 % by default), every list shows a notice to extend it. Needs Media 4.1.0, older servers show no storage section. See [Storage usage](../setup/backend/operations.md#storage-usage).
-- On Windows, the update installs the new version and starts it again, see [Install](../customize/administration-app.md#3-install). Before, the installer was downloaded to a folder only the app could see, so Explorer opened another folder.
-- **Allow listening in the browser** for share links and in the link settings for clients, on by default. Defaults saved with **Use as default and do not ask again** in an older version keep listening off. See [Download links](../concepts/sharing.mdx#download-links).
-- **Settings → Signed-in devices** lists the sessions of the admin, ends single sessions and signs out on all devices. **Logout** ends only the session of this device. See [Sessions](../concepts/admins.mdx#sessions).
-- **Assume groups and favorites and delete** is renamed to **Assume data and delete** and also transfers the backed up offline playlists and personal settings of the similar client. If a transfer fails, the similar client is kept. Servers without the settings backup transfer the playlists only. See [Move playlists to a new device](../concepts/offline_playlists.mdx#move-playlists-to-a-new-device) and [Settings backup](../concepts/clients.mdx#settings-backup).
-- **Statistics** shows anonymous listening statistics of a period with key figures, course, top 10 lists, similar titles, skip rates, rising and falling entries, newly discovered records, the genre course, heatmaps of the listening times, the live listeners of livestreams per weekday and hour in course and heatmap and the records never played, and exports them as PDF or CSV. Shares and parts are shown as charts: the outcome of plays and the devices by system as donuts, the catalogue played, the top 10 share and the active devices as rings, and plays, listening time and listeners with a small course in their tiles. **Settings → Statistics** turns the statistics on or off and sets their retention. If the statistics are turned off, the navigation item is shown but cannot be selected. Needs Media 4.1.0, older servers show no statistics. See [Statistics](../concepts/statistics.mdx). Plays and listening time only come from devices, whose users agreed, so they are shown as shares instead of numbers. See [Statistics in the admin app](../concepts/statistics.mdx#statistics-in-the-admin-app).
-- The filter icon inside the search field of every selection dialog of a filter inverts the selection: the list shows the entries matching none of the selected values. It works for artists, genres, albums, languages, groups, instances and synchronization states of the records, the groups of the clients and the columns result, direction, action and instance of the audit log. Inverted tags show **Not** before their name, inverted columns a crossed out filter icon. Needs Identity and Media 4.1.0. See [Records](../concepts/records.mdx).
-- The client list shows live whether a client is online and listening, and filters the online clients with **Online**. Needs Identity 4.1.0. See [Online status](../concepts/statistics.mdx#online-status).
-- Builds started with `--dart-define=MML_STORAGE_NAMESPACE=<name>` keep their settings and logins apart from other builds on the same computer. Without it nothing changes. See [Run several builds on one computer](../customize/administration-app.md#run-several-builds-on-one-computer).
-
-- **Assume data** in the check of similar clients during the registration copies the groups, the backed up playlists and settings of the similar client to the new device and keeps the similar client. Both devices are independent afterwards. See [Clients](../concepts/clients.mdx).
-- **Statistics** shows the section **Devices** with the registered and active devices, the newly registered and the deleted devices (by the admin or by the user) and their course. Needs Identity 4.1.0. See [Devices](../concepts/statistics.mdx#devices).
-- Listening clients show an animated waveform instead of the bars, which looked like the statistics icon.
-- The new tab **Roles** manages [roles with permissions](../concepts/admins.mdx#roles-and-permissions), the dialog of an admin assigns them. The app hides everything the admin may not use. With Identity before 4.1.0 every admin may do everything and the tab is hidden.
-- The dialog of an existing admin has the action [Reset password](../concepts/admins.mdx#reset-a-password) instead of the password field. It shows a one-time password, which the admin changes after the next login. With Identity before 4.1.0 the field stays.
-- Mode, colors, language, folder view, cache duration and the defaults for share links are stored on the server and loaded with the login. See [Personal settings](../concepts/admins.mdx#personal-settings).
-- New look: records, devices and the other entries open in a pane next to the list, which stays usable, with the save button in its head and a question before unsaved changes are discarded. Selection lists like groups or roles are tabs of their own. Every confirmation uses the same dialog. Search fields, chips and menus share one shape, settings show a short info line below each entry, and the whole app works with the keyboard, e.g. **Ctrl+S** (⌘S on macOS) saves and **Esc** closes.
-- New app icon: light mixing desk sliders on dark blue gray. Forks keep their own icons from `icons/`.
-- [Share rules](../concepts/sharing.mdx#who-may-share) can have a name, which the list shows as title. Rules without a name look as before. Needs Media 4.1.0, older servers ignore the name.
-- The fields artist, album and genre of a record suggest known values while typing. The language field takes several of the supported languages and no free text anymore. See [Suggestions of known values](../concepts/records.mdx#suggestions-of-known-values) and [Languages](../concepts/records.mdx#languages).
-- Languages are shown in the language of the app in the filter, the groups and the statistics. The upload validation knows the new languages.
-- **Library → Catalog** manages the genres, artists, albums and covers of the records, see [Catalog](../concepts/records.mdx#catalog) and [Cover library](../concepts/records.mdx#cover-library). Needs Media 4.1.0, it is hidden with older servers.
-- The form of a record shows the track number and checks its fields with the rules of the [validation of tags](../concepts/records.mdx#validation-of-tags). Covers can be chosen from the library.
-- The bitrates of genres and the accepted genres and albums of the MP3 tag validation suggest the known values while typing.
+- New look: entries open next to the list, and the app can be used with the keyboard.
+- [Appearance and language](../concepts/appearance.mdx) can be chosen, including dark mode, color palettes and Ukrainian. They are [stored for each admin](../concepts/admins.mdx#personal-settings) on the server.
+- Approval of new devices with an optional confirmation code.
+- Management of [roles](../concepts/admins.mdx#roles-and-permissions), signed-in devices and passwords of other admins.
+- [Tag and upload raw files](../concepts/records.mdx#tagging-raw-files) without an external tag editor.
+- **Library** with the [catalog](../concepts/records.mdx#catalog) and the [cover library](../concepts/records.mdx#cover-library).
+- Known values are suggested while typing artists, albums and genres.
+- [Backup of records](../concepts/backup.mdx) and [AI processing](../concepts/ai.mdx) can be set up and monitored.
+- [Livestreams](../setup/administration-app.mdx#livestreams) show their state and listeners live, can be tested, started, stopped and listened to.
+- [Statistics](../concepts/statistics.mdx) with export as PDF or CSV.
+- The list of devices shows who is online and listening.
+- The data of an old device, including playlists and settings, can be copied to a new one.
+- Selection filters can be inverted.
+- Notice when the storage of the server is nearly full.
+- Updates on Windows are installed automatically.
+- New app icon.
 
 ### Bug fixes
 
-- Removing all accepted genres or albums of the MP3 tag validation accepts every value again. Before, every set value was rejected. Spaces after the commas no longer prevent a match.
-- Navigating to another page, section or settings category, signing out and changing the password ask before unsaved changes of an open form are discarded. Before, the changes were lost without a question.
-- Closing the app asks before unsaved changes of an open form are discarded. If the window gets too narrow for the pane next to the list, an open form stays open and keeps its input.
-- Dragging the mouse in a text field, e.g. the title of a record, selects the text. Before, long texts were scrolled instead. Lists are scrolled with the mouse wheel, the touchpad or the scrollbar; only bars and tables that scroll sideways can still be dragged with the mouse.
-- A record opened from **Similar records** is marked in the list and scrolled into view, if the list has loaded it. If unsaved changes are kept, the mark stays on the open entry.
-- Changing only the date of the period of an announcement enables **Save** and counts as an unsaved change.
-- The animation while uploading no longer fails with `Null check operator used on a null value`, its shapes have names now.
-- The level of a livestream, whose source is connected on demand, is shown only while the source sends. Before, the last level stayed visible after the last listener left.
-- The livestream dialog no longer offers listening and starting, while the changed source is not saved. Both use the saved source; **Test connection** checks the entered data.
-- The livestream dialog has **Save**, which saves without closing the dialog and loads the livestream again. A new livestream then shows its state and credentials for sending at once. With Media before 4.1.0 the dialog closes as before.
-- The online status of clients and the events of the synchronization connect again at once after the access token expired. Before, they connected with the expired token, were rejected and waited 30 seconds. The app renews an expired token before it connects.
-- Logging in again no longer shows the error `setState() or markNeedsBuild() called during build` for the storage usage.
-- The texts **Bitrate** and **Bitrates** are shown in Russian. Before, they were shown in German.
-- The dialogs to choose folders, files and covers no longer freeze the app on Windows and stay in front of the app. The app uses `file_selector` instead of `file_picker`. The dialogs show the title of the operating system.
-- Records are uploaded, even if another page of the app was opened while the folder or file dialog was open.
-- Lists and selection dialogs show a scrollbar again. Dragging it loads the items at the target instead of freezing the app. Rows have a fixed height, so the list no longer jumps while items are loaded, and every album or day header is shown once above its first record.
-- A second click on the tag **Inactive** of the client list turns it off. Before, the click set it to the opposite of **New**, so it could only be removed with its delete icon.
-- Moving the mouse across the icons of a row in **Sync → Audit** or across the heatmap of the statistics no longer breaks the accessibility tree on Windows. Before, the log showed `Failed to update ui::AXTree` on every following navigation and screen readers stopped receiving updates.
+- Unsaved changes are no longer lost without a question.
+- The dialogs to choose files and folders no longer freeze the app on Windows.
+- Lists show a scrollbar again and no longer jump while loading.
+- Text can be selected with the mouse.
+- Uploads start, even if another page is opened meanwhile.
+- The app stays connected and repeats requests after the login was renewed.
+- Removing all accepted genres or albums of the tag validation accepts every value again.
+- The tag **Inactive** in the list of devices can be turned off with a click.
+- Changing only the period of an announcement can be saved.
+- Screen readers keep working on Windows.
+- Missing Russian texts are added.
 
 ### Breaking changes
 
-- The `customize` script no longer replaces the colors. `lib_color_schemes.g.dart` in `config` is ignored, users choose the colors in the app. See [Fork and release](../customize/fork-and-release.md#customize).
+- Customized apps can no longer replace the colors, see [Fork and release](../customize/fork-and-release.md#customize).
 
 ## Mobile app
 
 ### New features
 
-- After the registration a waiting screen is shown, until an admin approves the device. Then the app goes on by itself with the privacy consent and the records. With a [confirmation code](../concepts/clients.mdx#confirmation-code) the screen shows the 4 digits. With older servers there is no waiting screen.
-- The player shows **Show text** for records with a transcript and **Similar records**, e.g. other performances of the same song. Both are also shown in the app bar for a single selected record, without playing it. The text can only be shared and copied, if the device may share the record. The search also finds records by the words of their text. Needs Media 4.1.0. See [AI processing](../concepts/ai.mdx#search-and-similar-records).
-- Section labels of texts are shown as bold headings. Headings and bold words in Markdown are formatted instead of shown with their marks, also in texts created earlier. Shared texts contain no brackets.
-- **Settings → Appearance** sets the mode (System, Light, Dark), the colors (Default, system colors or one of twelve palettes) and the language (system, German, English, Russian or Ukrainian with flags). The app uses new default colors: anthracite surfaces with a technical blue. See [Appearance and language](../concepts/appearance.mdx).
-- The app is available in Ukrainian.
-- **Settings → Memory management** explains, that clearing the cache removes only cached data like covers and keeps downloaded records.
-- The dialog **Edit list** shows its buttons next to each other. Deleting a list with the delete icon in its title asks for confirmation.
-- Animations use the colors of the chosen palette.
-- The navigation bar shows icons only and marks the selected page with an indicator and a filled icon, so it is visible with black and white system colors too. The playing record is marked in the colors of the share pages. The player, the filter chips and the text fields (now outlined) use the Material 3 color roles.
-- **Allow listening in the browser** for share links, on by default, if users choose the link settings themselves. See [Download links](../concepts/sharing.mdx#download-links).
-- The app reports finished plays of streamed records to the anonymous statistics of the server. Records of offline playlists and livestreams are not reported, the server counts the listeners of livestreams itself. See [Statistics](../concepts/statistics.mdx).
-- The app tells the server, whether it is online and playing something, but not what. **Settings → Privacy & backup → Share online status** hides the status. See [Online status](../concepts/statistics.mdx#online-status).
-- Lists and selection dialogs have a scrollbar, that can be dragged to jump through long lists. The items at the target are loaded, while the list shows placeholders.
-- **Back up favorites on server** stores the offline playlists on the server, if the user agreed. Changes made offline are sent later, an interrupted upload continues with the last confirmed block. Turning it off deletes the copy on the server. Playlists transferred by the admin are downloaded on request. Needs Media 4.1.0, with older servers the playlists stay on the device only. See [Backup on the server](../concepts/offline_playlists.mdx#backup-on-the-server).
-- **Back up settings on server** stores the chosen categories of the personal settings on the server, if the user agreed, with all categories at first: display, list view, playback & filters, online status & announcements and download links. Settings transferred by the admin are applied on the next start or resume. Turning it off deletes the copy on the server. Needs Media 4.1.0, with older servers the settings stay on the device only. See [Settings backup](../concepts/clients.mdx#settings-backup).
-- Livestreams play in real time with WebRTC and fall back to HLS by themselves, if WebRTC does not reach the server. The list shows, whether a livestream is live or offline, and updates it live. A livestream, which stops sending, keeps the player open with **Waiting for livestream** and plays again by itself. Android keeps the WLAN in its low latency mode while a livestream plays. Android Auto shows offline livestreams as not playable. The player shows the loudness of the livestream as rings around play, which follow its frequency bands. The server sends the loudness over the livestream hub while the player is visible and the app is in the foreground; with HLS the rings follow the delayed playback. The rings replace the former wave animation. Livestreams with video show their picture in 16:9 with title, close, play or pause and full screen as overlay, which hides after 3 seconds while the picture plays and shows again on a touch, also in full screen in landscape. The screen stays on while a picture is shown. In the background and on a locked screen the app plays the livestream with audio only and without receiving the video; back in the foreground the picture returns after a key frame. With HLS the video plays with `video_player`. iPhones before iOS 17 can not play the Opus of HLS and use WebRTC only; if a network blocks it, the player shows **Not receivable in this network** with an explanation instead of waiting without a reason. Needs Media 4.1.0, with older servers livestreams play over http as before. See [Livestreams](../setup/app.md#livestreams).
-- New player: the cover with a background in its colors, tabs for the next records, the text and similar records above the cover, the speed in the title line and a waveform, whose played position stays in the middle while the waveform moves along. Drag it to seek or tap to jump. The player shrinks into a mini player by swiping down, the mini player seeks with its progress line. **Settings → Playback** has **Start in the mini player**, **Plain seek bar** and **Continue playback**, which has the last record ready at the same position after a restart. Records of offline playlists keep their waveform on the device. Without Media 4.1.0 a plain seek bar is shown. See [Player](../setup/app.md#player).
-- The player, the mini player and the lists grow with the font size of the system up to twice the size, and screen readers move the seek bar in steps. Colors taken from the cover keep a high contrast for text and controls.
-- New app icon: a dark disc with a light play sign on light blue gray. Forks keep their own icons from `icons/`.
-- After the approval of a new registration, and once after the update, the app asks for the consent to share the online status, back up favorites and settings and report plays to the statistics. **Agree** turns everything on, **Customize** only the chosen options. Without an answer nothing optional is sent. Needs Identity 4.1.0 to record the answer on the server. See [Privacy consent](../concepts/clients.mdx#privacy-consent). The registration links the privacy policy next to the name, if the app has one.
-- The new settings section **Privacy & backup** contains **Share online status**, **Share listening statistics**, **Back up favorites on server**, **Back up settings on server** and the privacy policy.
-
-- **Settings → Info → My stored data** shows the data the server stores about the device, including its groups, and exports a complete copy as JSON file. Needs Identity and Media 4.1.0. See [Stored data](../concepts/clients.mdx#stored-data).
-- **Settings → Records → Groups** hides records and livestreams of chosen groups in the lists and skips their records in the player, if the device is in two or more groups; favorites stay visible. Needs Media 4.1.0. See [Hide groups in the app](../concepts/groups.mdx#hide-groups-in-the-app).
-- The filter icon inside the search field of the selection dialog of artists, genres, albums and languages inverts the selection: the list shows the records matching none of the selected values. Needs Media 4.1.0, older servers ignore it. See [Records](../concepts/records.mdx).
-- The app knows 150 [languages](../concepts/records.mdx#languages) and shows them in the language of the app in the filter and the groups.
-- **Remove registration** explains that the data on the server is deleted as well and, without connection, only the data on the device; the admin deletes the client later.
+- New [player](../setup/app.md#player) with waveform, mini player, next records, text and similar records.
+- [Livestreams](../setup/app.md#livestreams) in real time, also with video. The list shows which ones are live.
+- [Appearance and language](../concepts/appearance.mdx) can be chosen, including dark mode, color palettes and Ukrainian.
+- Waiting screen until an admin approves a new device.
+- The search finds records by their spoken words, see [AI processing](../concepts/ai.mdx#search-and-similar-records).
+- Offline playlists and settings can be backed up on the server.
+- **Privacy & backup** in the settings: users decide what they share, see [Privacy consent](../concepts/clients.mdx#privacy-consent).
+- **My stored data** shows and exports the data of the device.
+- Groups can be hidden and filters inverted.
+- Share links can allow listening in the browser.
+- Lists have a scrollbar to jump through long lists.
+- Better support of large fonts and screen readers.
+- New app icon.
 
 ### Bug fixes
 
-- **Security:** **Update connection settings** shows the new server and asks before it connects, with a warning if the QR code is not signed by the server of the device. The app changes the server only after the new one accepted the device and keeps the current connection otherwise. Before, a foreign QR code redirected the app without a question and handed over its login data. Registered devices stay registered.
-- The Android app keeps the registration, if the key of the secure storage can not be read, e.g. during a temporary failure of the Android keystore. Before, the app deleted all stored data, and the device had to be registered again. The app now shows the registration without deleting anything; after a restart the device is registered again, once the key is readable. The stored data is replaced only when a new registration code is scanned.
-- Records in Czech, and records whose language is stored as `Kyrgyz` or `Kinyarwanda`, show the correct flag. The admin app is fixed as well.
-- Opening a share link no longer shows **File could not be read. Format invalid.** on Android and iOS. The app treated the link as a file to import.
-- The navigation shows the livestreams as soon as the server can be reached again. Before, a start without connection hid them until the app was restarted. The app remembers whether the server offers livestreams and checks again when it comes to the foreground and every 30 seconds while the server cannot be reached.
-- A registered app shows the navigation at once on start instead of waiting for the server. The registration and the livestreams are checked in the background, the lists show their own loading state and errors. The settings no longer wait up to 3 seconds for the server.
-
-- The animations of the introduction, the registration and the livestream player no longer fail with `Null check operator used on a null value` on every frame. Closing a livestream with the cross no longer shows an error screen.
-- Livestreams in real time play over the media volume on Android and iOS instead of as a call. The cross in the notification is shown right of play, like for records.
-- A livestream no longer ends the player or skips to another record, when its source sends nothing for a while. The app connects again instead.
-- Album and day headers are no longer shown twice or in the middle of an album, while more records are loaded.
-- The first start no longer shows the loading screen several times and no longer seems to hang. If the system switched to the dark mode during the start, the app ran its start up to twelve times and loaded the registration and the livestreams each time.
-- A change of the system language is shown at once on the open screen, in the notification and in Android Auto.
-- The app no longer crashes, if the player is closed while a record is still loading. Before, the loading continued after closing and failed with `Null check operator used on a null value`.
-- Records can be played again, if the audio service could not be started. Before, playback failed until the app was restarted.
-- The list marks the playing record again after returning from another list, e.g. from the favorites. Before, the old record stayed marked.
-- Playlists can also be selected in the grid with a long press to share, play, edit or delete them. Before, they could only be shared in the list.
-- Playing a record no longer waits several seconds, if the access token expired meanwhile. The app refreshes it before it opens the stream.
-- Saving a record in a playlist now works, if the record is already saved in another playlist. Before, the record was not added to the chosen playlist.
-- If the server refuses a record while several records are downloaded, e.g. because it was deleted, the other records are still downloaded. Afterwards the app shows how many records could not be downloaded; an import lists them by title. If the server cannot be reached anymore, the download stops. **Cancel** stops the download after the current record. Before, an error or **Cancel** closed the dialog while the download went on and closed it a second time, which could close the page behind it.
+- **Security:** the app asks before it connects to another server and warns of foreign QR codes.
+- The app starts faster and no longer waits for the server.
+- The registration is kept if the secure storage of Android fails temporarily.
+- Lists load reliably over mobile data.
+- Offline playlists with more than 100 records are shown completely.
+- Interrupted downloads are no longer treated as complete, and a failed record no longer stops the others.
+- A record can be saved in several playlists.
+- Playlists can be played, edited and deleted in the grid.
+- Playback starts without delay after a longer break.
+- The app no longer crashes if the player is closed while a record is loading.
+- Playback works again without a restart after an error of the audio service.
+- The playing record stays marked in the list.
+- Album and day headers are no longer shown twice.
+- Random playback of a playlist reaches every record.
+- Android Auto no longer repeats records in long lists.
+- Livestreams are shown again as soon as the server can be reached.
+- Share links no longer show an error when they are opened.
+- Some languages show the correct flag.
+- A change of the system language is shown at once.
 
 ### Changes
 
-- The app uses `flutter_secure_storage` 11. Registered devices stay registered. On Android this also applies to an update from 3.0.0 to 3.0.8 or if a version since then was installed, but never opened: the app moves the stored data to the new format on the first start. Android devices with a version before 3.0.0 have to open a version between 3.0.0 and 4.0.2 once before the update, otherwise they must be registered again.
-- **Share link to the search** is now called **Share filter link**, the link of the player **Share app link**. Both have a chain icon and explain in a dialog, that the link opens the app and contains no recordings. Links shared before still work. See [Links to searches and playbacks](../concepts/sharing.mdx#links-to-searches-and-playbacks).
-- Playlists are shared with the share icon of the platform instead of the download icon. A single shared playlist is saved as `<name>.mml`. The file format is unchanged. See [Share playlists](../concepts/offline_playlists.mdx#share-playlists).
-- [Announcements](../concepts/announcements.mdx#announcements-in-the-app) are shown in a banner below the filter of the lists instead of a dialog on start. The app reloads them whenever it comes to the foreground, so new announcements appear without a restart. Users swipe between several announcements, tap one to read the full text and hide it with the close button, which can be undone. **Show announcements on start** is renamed to **Show announcement banner** and keeps its value. Needs no server update.
-- The iOS app is built with the Swift Package Manager only. The CocoaPods integration (`Podfile`, Pods references in the Xcode project) is removed, which shortens the build.
-- The [iOS workflow](../customize/ios.md#workflow) builds on the `xcode-27` runner with the iOS 27 SDK. From April 2027 App Store Connect accepts only apps built with this SDK or later (`ITMS-90725`).
+- [Announcements](../concepts/announcements.mdx#announcements-in-the-app) are shown in a banner above the list instead of a dialog.
+- **Share link to the search** is now called **Share filter link**, see [Sharing](../concepts/sharing.mdx#links-to-searches-and-playbacks).
+- Android devices with a version before 3.0.0 have to open a version between 3.0.0 and 4.0.2 once before the update, otherwise they must be registered again.
+- Customized iOS apps are built with Xcode 27 and without CocoaPods, see [iOS workflow](../customize/ios.md#workflow).
 
 ### Breaking changes
 
-- The `customize` script no longer replaces the colors. `lib_color_schemes.g.dart` in `config` is ignored, users choose the colors in the app. See [Fork and release](../customize/fork-and-release.md#customize).
+- Customized apps can no longer replace the colors, see [Fork and release](../customize/fork-and-release.md#customize).
 
 ## Demo
 
-### New features
-
-- Two records have texts, the search finds the words of their texts and the player shows similar records. The demo has no share rules, so the texts cannot be shared.
-- The record filters can be inverted per tag. The demo device is in one group, so the app offers no groups to hide.
-- The demo backend serves four livestreams: one online with sound, one online with silence, one offline and one with video. The app plays them over HLS and shows their loudness, real time with WebRTC is not part of the demo. See the README of [mml.demo](https://github.com/we-kode/mml.demo).
-
-- The new page [Backup of records](../concepts/backup.mdx) describes the backup folder, the rules for names, linking existing files and problems.
-### Bug fixes
-
-- The image uses Node.js 24.24, which contains the security fixes of December 2026.
+- The demo contains livestreams, texts of records, similar records and inverted filters.
+- Security updates are installed.
 
 ## Documentation
 
-- The start page shows the features, the two apps with their icons and the first steps.
-- The page of the app describes the [player](../setup/app.md#player), the page of the records the [waveform](../concepts/records.mdx#waveform).
-
-- The new page [AI processing](../concepts/ai.mdx) describes the transcription, the preparation of long recordings, genres and prompts, the search and the privacy of the AI processing.
-- The new section [Livestreams](../concepts/livestreams/index.mdx) describes the source types, their delays, the states and the security of livestreams, how listeners in the local network and outside receive them in real time, with variants with and without port forwarding and their tests, see [Livestreams in the network](../concepts/livestreams/network.mdx), and complete examples for internet radio, BUTT, OBS, encoders with RTMP or SRT, IP cameras, sound cards, WebRTC sources and channels of ECG-Stream.
+- New start page.
+- New pages for the [installer](../setup/backend/installer.md), [livestreams](../concepts/livestreams/index.mdx), [AI processing](../concepts/ai.mdx) and the [backup of records](../concepts/backup.mdx).
 
 ## Upgrade from 4.0.2
 
-1. If you serve a privacy policy or legal information, copy the new [`default.conf.template`](https://github.com/we-kode/mml.deployment/blob/develop/reverse-proxy/default.conf.template) and `docker-compose.yml`. Remove own `location` blocks for these paths from the old template.
-2. Store the pages as `privacy.html` and `legal.html` in `CONF_TEMPLATE/staticfiles`. See [Reverse proxy](../setup/backend/05-reverse-proxy.md#privacy-policy-and-legal-information).
-3. Recreate the proxy.
+:::tip Installer
+The [installer](../setup/backend/installer.md#update) does steps 1 to 7 for you and shows what is left to do. The following steps describe the manual upgrade.
+:::
+
+This guide assumes the [folder layout](../setup/backend/index.md#folder-layout) of the setup: all files are in `~/medialib`, the reverse proxy in `proxy`. If your `.env` file uses other paths, adjust the commands. Coming from 4.0.0 or 4.0.1, also read the upgrade notes of [4.0.1](./release-4.0.1.md#upgrade-from-400) and [4.0.2](./release-4.0.2.md#upgrade-from-401).
+
+| Step | What you do | Required |
+| --- | --- | --- |
+| [1](#1-check-the-version-of-the-database) | Check the version of the database | yes |
+| [2](#2-stop-the-access-and-create-a-backup) | Stop the access and create a backup | yes |
+| [3](#3-replace-the-deployment-files) | Replace the deployment files | yes |
+| [4](#4-create-the-new-folders) | Create the new folders | yes |
+| [5](#5-update-the-env-file) | Update the `.env` file | yes |
+| [6](#6-start-the-database-and-enable-the-semantic-search) | Start the database and enable the semantic search | yes |
+| [7](#7-start-all-services-and-check-them) | Start all services and check them | yes |
+| [8](#8-update-the-apps) | Update the apps | yes |
+| [9](#9-check-your-settings) | Check your settings and the privacy policy | yes |
+| [10](#10-use-new-functions) | Livestreams, backup of records, AI | optional |
+| [11](#11-update-customized-apps) | Update customized apps | only with own apps |
+
+The backend is not reachable from step 2 to step 7. `identity/appsettings.json` and `media/appsettings.json` need no changes, all new settings have defaults. Registered devices stay registered and approved.
+
+### 1. Check the version of the database
 
 ```bash
-sudo docker compose up -d wekode.mml.reverseproxy
+cd ~/medialib
+sudo cat db/data/PG_VERSION
 ```
 
-4. If you build a customized iOS app, change `runs-on: macos-15` of the `build-ios` job to `runs-on: xcode-27` and add the step that shows the Xcode and iOS SDK version. See [iOS workflow](../customize/ios.md#workflow). Remove an own `ios/Podfile`, if your fork still has one.
-5. If you build customized apps, delete `lib_color_schemes.g.dart` from `config` and add `appTitle_uk` to `app.cfg`, see [Fork and release](../customize/fork-and-release.md#customize). Your apps use the new default colors afterwards.
-6. If you use an own `styling.json` for the share pages, take over the new default colors, the title `uk` and the new color roles `surfaceContainer`, `surfaceContainerHigh`, `secondaryContainer` and `onSecondaryContainer` from the [default file](https://github.com/we-kode/mml.deployment/blob/develop/media/styling.json). If you changed `surfaceContainerHighest` or `primaryContainer`, set your color in `surfaceContainerHigh` or `secondaryContainer` instead; the old roles are no longer used.
-7. If you publish a privacy policy, add the [consent](../concepts/clients.mdx#privacy-consent), the listening statistics, the online status and the backup of favorites and settings, see [Privacy policy](../concepts/statistics.mdx#privacy-policy). To not record statistics, turn them off in the admin app with **Settings → Statistics**.
-8. Recommended: copy the new `docker-compose.yml` to use the healthchecks of the database and the message bus and to keep the data of the message bus. Without them the services still recover, but restart until the database and the message bus are ready. The data of the old anonymous volume is not moved to the new volume. The user from `rabbitmq.conf` is created again on start, users added by hand must be added again. Before you recreate the services, make sure that the queue `mml.media.queue` is empty.
+Note the number, e.g. `18`. You need it in step 5.
+
+### 2. Stop the access and create a backup
+
+Stop the reverse proxy and Identity, so nothing changes anymore. Media keeps running and processes the remaining messages.
 
 ```bash
+sudo docker compose stop wekode.mml.reverseproxy wekode.mml.identity
 sudo docker compose exec wekode.mml.mbus rabbitmqctl list_queues name messages
 ```
 
-9. Required: copy the new `docker-compose.yml` and create the folder of the secret of the livestream credentials, otherwise Media does not start, see [Update .env file](../setup/backend/07-media.md#update-env-file-and-start-service):
+Continue, when `mml.media.queue` shows `0`. Otherwise wait and repeat the second command. The message bus moves to a new volume, messages left in the queue would be lost.
+
+Stop all services and back up the whole folder without the records:
 
 ```bash
-mkdir -p media/livestream-key
-chmod 700 media/livestream-key
-sudo chown 1001:1001 media/livestream-key
+sudo docker compose down
+sudo tar --numeric-owner --exclude=./media/records -czpf ../medialib-4.0.2.tar.gz .
+sudo chmod 600 ../medialib-4.0.2.tar.gz
+ls -lh ../medialib-4.0.2.tar.gz
 ```
 
-   Back up this folder separated from the new folder `livestreams` in `MEDIA_SECRETS_PATH` and from the database backup. Livestreams with credentials in their url have to be edited and their credentials entered again. After the update, run `VACUUM FULL livestreams;` in the media database, so the old urls are removed from its files, too. See [Livestreams](../setup/backend/07-media.md#livestreams).
+The backup contains the databases, the configuration, the certificates and all keys, so store it safely. If `PGDATA_VOL` or other paths in `.env` are outside of `~/medialib`, back them up as well. Back up the records as usual.
 
-10. Copy the new `docker-compose.yml`, the folder `mediamtx` and the new `default.conf.template` and `15-mml-listen.sh` of the reverse proxy. To offer livestreams, set `COMPOSE_PROFILES=livestreams` and `LIVESTREAM_HOSTS` in `.env` to the LAN address of the host and, for listening from outside, its public address or domain. Open the UDP port `LIVESTREAM_UDP_PORT` (default 8189) in the firewall of the host. For real time from outside, forward it in the router or set `LIVESTREAM_TCP_PORT`. See [Media server of the livestreams](../setup/backend/07-media.md#media-server-of-the-livestreams) and [Livestreams in the network](../concepts/livestreams/network.mdx).
-11. For livestreams from `https` sources, copy the root certificates of the server into the certs folder, e.g. `cp /etc/ssl/certs/ca-certificates.crt ~/medialib/certs/`, and restart Media. See [Trusted root certificates](../setup/backend/02-certificates-and-keys.md#trusted-root-certificates).
+:::caution Do not skip the backup
+The databases are changed on the first start of 4.1.0, e.g. the languages of all records are converted and the urls of livestreams are moved. The only way back to 4.0.2 is this backup, see [Go back to 4.0.2](#go-back-to-402).
+:::
 
-12. Required: the database image changes to `pgvector/pgvector:pg18`. Check the major version of your data and remove `POSTRES_VERSION` from `.env`:
+### 3. Replace the deployment files
+
+Download the files of 4.1.0 into a new folder:
 
 ```bash
-cat db/data/PG_VERSION
+for file in docker-compose.yml reverse-proxy/default.conf.template reverse-proxy/15-mml-listen.sh mediamtx/mediamtx.yml media/styling.json; do
+  curl -fsSL --create-dirs -o "upgrade-4.1.0/$file" "https://raw.githubusercontent.com/we-kode/mml.deployment/4.1.0/$file" || echo "FAILED: $file"
+done
 ```
 
-   If it shows `18`, nothing else is needed. Otherwise set `POSTGRES_IMAGE=pgvector/pgvector:pg<version>`, e.g. `pgvector/pgvector:pg17`, or keep a plain image without semantic search, e.g. `POSTGRES_IMAGE=postgres:17.6`. After the update, enable the extension once as root database user, because the media user may not create it:
+If no line starts with `FAILED`, replace the old files:
 
 ```bash
-sudo docker compose up -d wekode.mml.db
-sudo docker exec -it wekode.mml.db psql -U <root db user> -d media -c "CREATE EXTENSION IF NOT EXISTS vector;"
+sudo mkdir -p mediamtx
+sudo cp upgrade-4.1.0/docker-compose.yml docker-compose.yml
+sudo cp upgrade-4.1.0/mediamtx/mediamtx.yml mediamtx/mediamtx.yml
+sudo cp upgrade-4.1.0/reverse-proxy/default.conf.template proxy/default.conf.template
+sudo cp upgrade-4.1.0/reverse-proxy/15-mml-listen.sh proxy/15-mml-listen.sh
+sudo chmod +x proxy/15-mml-listen.sh
 ```
 
-13. To use the AI processing, configure it in the admin app, see [AI processing](../concepts/ai.mdx). Describe it in your privacy policy, if audio or texts are sent to a cloud provider.
-14. Update Identity and Media together. All existing admins become superadmins, so nothing changes for them. Afterwards create roles and assign them, see [Roles and permissions](../concepts/admins.mdx#roles-and-permissions). Update the admin app of admins with restricted roles, older versions show functions, which the server rejects. Roles without full access need the new permissions for genres, artists, albums and covers to manage the catalog.
-15. Back up the media database before the update, see [Operations](../setup/backend/operations.md). Media converts the languages of all records to codes on the first start. Different spellings of a language, e.g. `German` and `Deutsch`, are merged and can not be separated again. Saved filters and shared searches with a merged spelling have to be created again.
-16. Check `FILE_UPLOAD_LIMIT`: the new `docker-compose.yml` allows uploads up to 2 GB. Remove an own smaller value from `.env` to upload uncompressed raw files, and raise the limit of an external proxy as well. The server needs free temporary space of twice the size of the largest file.
-17. New records are compressed with 192 kbit/s, if no bitrate is set in **Settings → Upload** of the admin app. Set another bitrate after the update, if you uploaded without compression before.
-18. Optional: to back up records to a NAS, copy the new `docker-compose.yml`, mount the share on the host and set `BACKUP_PATH`, see [Backup folder](../setup/backend/07-media.md#backup-folder). Update Identity, Media and the admin app before. Existing records are not backed up automatically: select them in the admin app and choose **Back up**, or link their existing files. Grant the new permissions to roles without full access. Mention the backup in your privacy policy, because its files are kept, when a record is deleted.
+- **Own changes in `docker-compose.yml`:** move them to a `docker-compose.override.yml`, so the next update does not overwrite them. The old file is in the backup.
+- **Own changes in `default.conf.template`:** add them again, but leave out own `location` blocks for `/privacy` and `/legal`. The new template serves these pages itself.
+- **`styling.json` of the share pages:** if you never changed it, replace it with the first command below. If you changed it, keep it and take over the title `uk` and the color roles `surfaceContainer`, `surfaceContainerHigh`, `secondaryContainer` and `onSecondaryContainer` from the new file. The roles `surfaceContainerHighest` and `primaryContainer` are no longer used, set your colors in `surfaceContainerHigh` and `secondaryContainer` instead.
 
-Pull and recreate the services to update Identity and Media.
+```bash
+sudo cp upgrade-4.1.0/media/styling.json media/styling.json
+```
+
+### 4. Create the new folders
+
+```bash
+sudo mkdir -p proxy/staticfiles media/livestream-key
+sudo chown -R 1001:1001 proxy media/livestream-key
+sudo chmod 700 media/livestream-key
+sudo cp -n /etc/ssl/certs/ca-certificates.crt certs/
+```
+
+- `media/livestream-key` is required, also if you do not use livestreams: Media stores the secret of the livestream credentials there and does not start, if the folder is not writable.
+- `proxy/staticfiles` contains the optional pages `privacy.html` and `legal.html`, see [Privacy policy and legal information](../setup/backend/05-reverse-proxy.md#privacy-policy-and-legal-information).
+- `certs/ca-certificates.crt` lets Media connect to `https` sources of livestreams, see [Trusted root certificates](../setup/backend/02-certificates-and-keys.md#trusted-root-certificates). An existing file is kept.
+
+### 5. Update the .env file
+
+Open the file with `sudo nano .env` and change these variables:
+
+| Variable | Change |
+| --- | --- |
+| `IDENTITY_VERSION` | Set to `4.1.0`. |
+| `MEDIA_VERSION` | Set to `4.1.0`. |
+| `POSTGRES_IMAGE` | Add it with the number of step 1, e.g. `pgvector/pgvector:pg18` for `18` or `pgvector/pgvector:pg17` for `17`. |
+| `POSTRES_VERSION` | Remove it, it is no longer used. |
+| `FILE_UPLOAD_LIMIT` | Remove it to use the new default `2g`, or keep your own value. Smaller values prevent the upload of large raw files. |
+
+With version `18` the lines look like this:
+
+```bash title=".env"
+IDENTITY_VERSION=4.1.0
+MEDIA_VERSION=4.1.0
+POSTGRES_IMAGE=pgvector/pgvector:pg18
+```
+
+:::caution Keep the major version of the database
+A database does not start with the image of another major version. Do not combine this upgrade with an [update of PostgreSQL](../setup/backend/operations.md#update-database). If you used an own image before, e.g. `18-alpine`, keep it with `POSTGRES_IMAGE=postgres:18-alpine`. Then the semantic search is not available and you skip the second command of step 6.
+:::
+
+All other new variables are optional, see step 10. Check the file, the command prints nothing if everything is correct:
+
+```bash
+sudo docker compose config -q
+```
+
+### 6. Start the database and enable the semantic search
+
+```bash
+sudo docker compose up -d --wait wekode.mml.db
+sudo docker exec wekode.mml.db sh -c 'PGPASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")" psql -U "$(cat "$POSTGRES_USER_FILE")" -d media -c "CREATE EXTENSION IF NOT EXISTS vector;"'
+```
+
+The second command answers with `CREATE EXTENSION`. It runs as root database user, because the user of Media may not enable extensions. If your media database has another name in `db/config/media.conf`, replace `-d media`.
+
+### 7. Start all services and check them
 
 ```bash
 sudo docker compose pull
 sudo docker compose up -d
+sudo docker compose ps
 ```
+
+The databases are migrated automatically on the first start. All services are `Up`, `wekode.mml.db` and `wekode.mml.mbus` are `healthy`. Check the logs for errors:
+
+```bash
+sudo docker compose logs wekode.mml.identity wekode.mml.media
+```
+
+Then check that Identity can be reached. Use the `APP_KEY` of `identity/appsettings.json`. The answer is a JSON document, without the key it is `401`.
+
+```bash
+curl https://<your-domain>:<SSL_PORT>/.well-known/openid-configuration -H "App-Key: <app_key>"
+```
+
+| Problem | Solution |
+| --- | --- |
+| The database restarts, its log contains `database files are incompatible with server` | `POSTGRES_IMAGE` has the wrong major version, see steps 1 and 5. |
+| Media restarts, its log contains `the secret can not be created` | The folder `media/livestream-key` is missing or not writable, see step 4. |
+| The reverse proxy restarts, its log contains `15-mml-listen.sh is missing or not executable` | Repeat the copy and `chmod +x` of step 3. |
+| Media logs `The extension 'vector' (pgvector) could not be enabled` | Repeat the second command of step 6 and restart Media with `sudo docker compose restart wekode.mml.media`. |
+
+If everything works, remove the old urls of livestreams, which can contain credentials, from the files of the database:
+
+```bash
+sudo docker exec wekode.mml.db sh -c 'PGPASSWORD="$(cat "$POSTGRES_PASSWORD_FILE")" psql -U "$(cat "$POSTGRES_USER_FILE")" -d media -c "VACUUM FULL livestreams;"'
+```
+
+Users added to RabbitMQ by hand have to be added again. The user of `rabbitmq.conf` is created automatically.
+
+### 8. Update the apps
+
+1. Install the admin app 4.1.0 on all computers and log in again, if it asks for it. Older versions show no message for records with invalid tags and functions, which the server rejects for restricted admins. On Linux the `.deb` package needs `libmpv2` or `libmpv1`, `apt` installs it automatically.
+2. Update the registration app, if you use it.
+3. Release the mobile app 4.1.0. Older versions keep working, but can not play livestreams anymore and show an empty list instead of the waiting screen after a new registration. Android devices with a version before 3.0.0 have to open a version between 3.0.0 and 4.0.2 once before, otherwise they must be registered again.
+
+### 9. Check your settings
+
+- **Bitrate:** new records are compressed with 192 kbit/s, if no bitrate is set. If you uploaded without compression before, set another one in **Settings → Upload**.
+- **Livestreams:** livestreams with user name, password or token in their url have lost them. Open each of them and enter the credentials again. Livestreams need the media server of step 10.
+- **Admins:** all existing admins are superadmins, so nothing changes for them. To restrict admins, create [roles](../concepts/admins.mdx#roles-and-permissions) and assign them.
+- **Languages:** different spellings of a language, e.g. `German` and `Deutsch`, are merged. Create saved filters and shared searches with a merged spelling again.
+- **External proxy:** raise its upload limit to `FILE_UPLOAD_LIMIT`, e.g. `client_max_body_size 2g;`, see [SSL termination at an external proxy](../setup/backend/operations.md#ssl-termination-at-an-external-proxy). For uploads the server needs free temporary space of twice the size of the largest file.
+- **Statistics:** the anonymous listening statistics are on. Turn them off in **Settings → Statistics**, if you do not want them.
+- **Privacy policy:** add the consent, the listening statistics, the online status and the backup of favorites and settings, see the [example](../concepts/statistics.mdx#privacy-policy).
+- **Backup:** include the new folder `media/livestream-key` in your backups, but store it separated from `MEDIA_SECRETS_PATH` and the database, see [Livestreams](../setup/backend/07-media.md#livestreams).
+
+### 10. Use new functions
+
+All functions are optional and can be set up at any time later.
+
+**Livestreams:** They need the new media server. Without it, existing livestreams can not be played anymore. Add to `.env` the address of the server in the local network and, for listening from outside, its public domain:
+
+```bash title=".env"
+COMPOSE_PROFILES=livestreams
+LIVESTREAM_HOSTS=192.168.1.10,mml.example.com
+```
+
+Open the UDP port in the firewall of the server and start the media server:
+
+```bash
+sudo ufw allow 8189/udp
+sudo docker compose up -d
+```
+
+Listeners outside get the livestreams with 1 to 3 seconds delay. For real time, forward the UDP port in the router or share the TLS port with `LIVESTREAM_TCP_PORT`, see [Livestreams in the network](../concepts/livestreams/network.mdx).
+
+**Backup of records:** Mount the share of the NAS on the server and set `BACKUP_PATH`, see [Backup folder](../setup/backend/07-media.md#backup-folder). Existing records are not backed up automatically: select them in the admin app and choose **Back up**, or link their existing files. Mention the backup in your privacy policy, because its files are kept, when a record is deleted.
+
+**AI processing:** Configure it in the admin app, see [AI processing](../concepts/ai.mdx). Describe it in your privacy policy, if audio or texts are sent to a cloud provider.
+
+### 11. Update customized apps
+
+Only if you build own apps from a [fork](../customize/fork-and-release.md):
+
+1. Update the backend first.
+2. Add `appTitle_uk` to `app.cfg` and delete `lib_color_schemes.g.dart` from `config`. Your apps use the new default colors afterwards, see [Customize](../customize/fork-and-release.md#customize).
+3. iOS: change `runs-on` of the job `build-ios` to `xcode-27`, add the step that shows the Xcode and iOS SDK version and remove an own `ios/Podfile`, see [iOS workflow](../customize/ios.md#workflow).
+
+### Go back to 4.0.2
+
+If the upgrade fails and you can not solve the problem, restore the backup of step 2. Everything changed since then is lost, e.g. new records and registrations.
+
+```bash
+cd ~/medialib
+sudo docker compose down
+sudo mv db/data db/data-4.1.0
+sudo tar --numeric-owner -xzpf ../medialib-4.0.2.tar.gz
+sudo docker compose up -d
+```
+
+Remove `db/data-4.1.0`, when 4.0.2 works again. After a successful upgrade, remove the folder `upgrade-4.1.0` and, after some days, the backup `medialib-4.0.2.tar.gz`.

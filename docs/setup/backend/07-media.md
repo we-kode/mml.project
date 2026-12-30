@@ -42,7 +42,7 @@ cat ~/medialib/identity/appsettings.json
 
 ```json
 "TLS": {
-    "Cert": "/certs/<name of cert>.pfx",
+    "Cert": "/etc/ssl/certs/<name of cert>.pfx",
     "Password": "<password>"
   },
 ```

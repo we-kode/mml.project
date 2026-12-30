@@ -41,7 +41,7 @@ cat ~/medialib/identity/appsettings.json
 
 ```json
 "TLS": {
-    "Cert": "/certs/<name of cert>.pfx",
+    "Cert": "/etc/ssl/certs/<name of cert>.pfx",
     "Password": "<password>"
   },
 ```
@@ -136,9 +136,9 @@ sudo docker compose up wekode.mml.identity -d
 ## Check
 
 ```bash
-curl https://<url>:<port>/.well-known/openid-configuration
+curl https://<url>:<port>/.well-known/openid-configuration -H "App-Key: <app_key>"
 ```
 
-The answer is a JSON document whose `issuer` is your `OpenId:Issuer`. Otherwise check `sudo docker compose logs wekode.mml.identity`.
+The answer is a JSON document whose `issuer` is your `OpenId:Issuer`. Without the app key Identity answers with `401`. Otherwise check `sudo docker compose logs wekode.mml.identity`.
 
 **Next:** [Step 7: Media](./07-media.md)
