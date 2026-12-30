@@ -82,6 +82,7 @@ Admins with the permission **Reset password** find the action in the dialog of a
 - The password can only be reset, if the admin has no permission you lack, since the one-time password allows to log in as this admin. Only superadmins reset the passwords of admins with full access.
 - Your own password cannot be reset. Change it with the current password in your account.
 - **Edit** alone allows to change the name, but not the password. New admins still get their initial password when they are created.
+- Until an initial or one-time password is changed to another one, the admin has no permissions: Identity and Media answer requests, which need a permission, with `403`. As for admins without a role, only the own account and the lists for filters and assignments are available.
 
 ## Personal settings
 
