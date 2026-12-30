@@ -125,7 +125,7 @@ IDENTITY_APPSETTINGS=/home/mml/medialib/identity/appsettings.json
 IDENTITY_SECRETS_PATH=/home/mml/medialib/identity/secrets
 ```
 
-The [encryption and signing certificates](./02-certificates-and-keys.md#encryption-and-signing) are created in `IDENTITY_SECRETS_PATH` on the first start. Set user rights of the folders to the [docker user](./01-prepare-server.md#create-mml-user) and start the service.
+The [encryption and signing certificates](./02-certificates-and-keys.md#encryption-and-signing) and the key `wekode.mml.connection.pem`, which signs the [connection settings](../../concepts/clients.mdx#change-the-server), are created in `IDENTITY_SECRETS_PATH` on the first start. Set user rights of the folders to the [docker user](./01-prepare-server.md#create-mml-user) and start the service.
 
 ```bash
 mkdir -p identity/secrets

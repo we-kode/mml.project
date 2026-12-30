@@ -44,6 +44,8 @@ Admins and users manage the links they created themselves, nobody sees the links
 
 If users lose the right to share a record of a link, the link is revoked. This happens a moment after a rule is changed or deleted, because the links are checked in the background, when a group is deleted and when the groups of a client change. Only the links containing a record the user may not share anymore are revoked, the other links stay valid. Changes of records, for example of their genre, are checked when the link is opened. Links of admins are never revoked this way. If the rights of a client can not be loaded from the Identity service, its links are kept. The mobile app loads the rights to share when the settings are opened and when the first record of a selection is selected. Deleting a link makes it invalid immediately. Everybody who already received the link can no longer download anything. The link itself is not stored on the server, only a hash of it, so it can not be shown again. Create a new link if you lost it. Used and expired links disappear from the list.
 
+The links of an admin are deleted together with the admin.
+
 ### Link settings of admins
 
 In the admin app under **Settings → Share links** admins choose validity, single use and **Allow listening in the browser** for their links. With **Use as default and do not ask again** these values are used without a dialog. Otherwise a dialog asks for the values every time an admin shares.
