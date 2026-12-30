@@ -95,6 +95,7 @@ sidebar_position: 0
 - Internet radios, HLS sources and broadcast software are read in real time. Before, their audio was sent in blocks of up to a second, which made the low latency players speed up and distort it. After a restart of Media the paths of the media server are kept, if they did not change, so running livestreams and their listeners are no longer disconnected.
 - Identity and Media use `Microsoft.Bcl.Cryptography` 10.0.16. Before, `Microsoft.IdentityModel.Tokens` resolved the version 10.0.2, in which crafted JSON or CBOR input can use excessive CPU (GHSA-jhxf-6qff-p2jg).
 - Identity uses ASP.NET Core Identity and Entity Framework Core 10.0.16. Version 10.0.14 had a denial of service through costly Unicode normalization of crafted input (GHSA-fq9x-gv3c-8fxr) and through passkey requests of signed in users (GHSA-47j5-f64q-w7xc).
+- Identity and Media use OpenIddict 7.10.1. Version 7.8.0 allowed reused refresh tokens to stay valid while their chain is revoked (GHSA-46m5-h4wg-43f6, GHSA-7rcv-637m-gmc3) and did not validate authorization entries completely (GHSA-cxgj-hwwh-855g). If a refresh token of an admin is used again after `OpenId:RefreshTokenReuseLeewaySeconds`, the admin has to log in again. The registrations of mobile clients are not affected.
 - Stopping or changing a livestream no longer shows `Broken pipe` or `400 Bad Request` as last error. Media stops the publisher of the source before it removes the path from the media server and starts it only after the path is configured. The last error of a source disappears, once the source runs again for a minute.
 - `https` sources of livestreams need root certificates in the certs folder. The folder mounted to `/etc/ssl/certs` replaces the root certificates of the images, without them every public `https` source failed with **Source not reachable**. Copy the trust store of the server, e.g. `/etc/ssl/certs/ca-certificates.crt`, into the certs folder, see [Trusted root certificates](../setup/backend/02-certificates-and-keys.md#trusted-root-certificates).
 - Internet radios, which redirect to their stream, are reachable. Media follows up to 5 redirects of sources, only to `http` and `https` and to allowed hosts, and sends credentials only to the source itself.
@@ -228,6 +229,7 @@ sidebar_position: 0
 
 ### Bug fixes
 
+- The Android app keeps the registration, if the key of the secure storage can not be read, e.g. during a temporary failure of the Android keystore. Before, the app deleted all stored data, and the device had to be registered again. The app now shows the registration without deleting anything; after a restart the device is registered again, once the key is readable. The stored data is replaced only when a new registration code is scanned.
 - Records in Czech, and records whose language is stored as `Kyrgyz` or `Kinyarwanda`, show the correct flag. The admin app is fixed as well.
 - Opening a share link no longer shows **File could not be read. Format invalid.** on Android and iOS. The app treated the link as a file to import.
 - The navigation shows the livestreams as soon as the server can be reached again. Before, a start without connection hid them until the app was restarted. The app remembers whether the server offers livestreams and checks again when it comes to the foreground and every 30 seconds while the server cannot be reached.
@@ -249,6 +251,7 @@ sidebar_position: 0
 
 ### Changes
 
+- The app uses `flutter_secure_storage` 11. Registered devices stay registered. On Android this also applies to an update from 3.0.0 to 3.0.8 or if a version since then was installed, but never opened: the app moves the stored data to the new format on the first start. Android devices with a version before 3.0.0 have to open a version between 3.0.0 and 4.0.2 once before the update, otherwise they must be registered again.
 - **Share link to the search** is now called **Share filter link**, the link of the player **Share app link**. Both have a chain icon and explain in a dialog, that the link opens the app and contains no recordings. Links shared before still work. See [Links to searches and playbacks](../concepts/sharing.mdx#links-to-searches-and-playbacks).
 - Playlists are shared with the share icon of the platform instead of the download icon. A single shared playlist is saved as `<name>.mml`. The file format is unchanged. See [Share playlists](../concepts/offline_playlists.mdx#share-playlists).
 - [Announcements](../concepts/announcements.mdx#announcements-in-the-app) are shown in a banner below the filter of the lists instead of a dialog on start. The app reloads them whenever it comes to the foreground, so new announcements appear without a restart. Users swipe between several announcements, tap one to read the full text and hide it with the close button, which can be undone. **Show announcements on start** is renamed to **Show announcement banner** and keeps its value. Needs no server update.
@@ -268,6 +271,10 @@ sidebar_position: 0
 - The demo backend serves four livestreams: one online with sound, one online with silence, one offline and one with video. The app plays them over HLS and shows their loudness, real time with WebRTC is not part of the demo. See the README of [mml.demo](https://github.com/we-kode/mml.demo).
 
 - The new page [Backup of records](../concepts/backup.mdx) describes the backup folder, the rules for names, linking existing files and problems.
+### Bug fixes
+
+- The image uses Node.js 24.24, which contains the security fixes of December 2026.
+
 ## Documentation
 
 - The start page shows the features, the two apps with their icons and the first steps.
