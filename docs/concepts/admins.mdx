@@ -44,7 +44,7 @@ A role has either **Full access**, which includes the permissions of future vers
 | Synchronization | Instances: view, register, approve or reject, unlink, change address. Invitations: view, create, delete. Rules: view, create, edit, delete. Audit log: view, delete |
 | AI | Jobs: view, start, cancel, process again. Templates: view, create, edit, delete. Genres: view, edit |
 | Change global settings | Compression, upload validation, share settings, AI, retention of the audit log, storage, statistics, backup |
-| Admins | View, create, edit, delete, assign roles |
+| Admins | View, create, edit, delete, assign roles, reset password |
 | Roles | View, create, edit, delete |
 
 - **Dependent permissions:** A permission, which is of no use without another one, includes it. Every permission of an area needs **View** of the area. Viewing transcripts and creating share links need viewing records, the statistics of the devices need viewing statistics, registering devices needs editing, deleting and assigning groups of devices, and creating or editing synchronization rules needs viewing the instances. The dialog selects required permissions and removes dependent ones; the server adds missing ones.
@@ -75,6 +75,15 @@ The role **Superadmin** has full access and can neither be changed nor deleted. 
 Whoever may create or edit roles can grant every single permission to other admins. Grant the permissions for roles and **Assign roles** only to trusted admins.
 :::
 
+### Reset a password
+
+Admins with the permission **Reset password** find the action in the dialog of an admin. After the confirmation the server creates a one-time password, ends all sessions of the admin and the old password becomes invalid. The one-time password is shown once, pass it on to the admin, who has to change it after the next login.
+
+- The password can only be reset, if the admin has no permission you lack, since the one-time password allows to log in as this admin. Only superadmins reset the passwords of admins with full access.
+- Your own password cannot be reset. Change it with the current password in your account.
+- **Edit** alone allows to change the name, but not the password. New admins still get their initial password when they are created.
+- Until an initial or one-time password is changed to another one, the admin has no permissions: Identity and Media answer requests, which need a permission, with `403`. As for admins without a role, only the own account and the lists for filters and assignments are available.
+
 ## Personal settings
 
 These settings are available to every admin without a permission. [Signed-in devices](#sessions) and the own name and password belong to them as well; everybody only sees and ends the own sessions.
@@ -88,7 +97,7 @@ Every login of an admin creates a session for this device. The admin app sends t
 - **Logout** in the admin app ends only the session of this device. The admin stays logged in on other devices.
 - **Settings → Signed-in devices** lists the active sessions of the logged in admin with the device, the login date and the last activity. **This device** marks the own session. **End session** ends one session; ending the own session logs out.
 - **Sign out on all devices** ends all sessions of the admin, including the own one.
-- Changing the password of an admin in the admin list or deleting an admin ends all sessions of this admin.
+- [Resetting the password](#reset-a-password) of an admin or deleting an admin ends all sessions of this admin.
 
 An ended session can no longer renew its login. An access token issued before stays valid until it expires, by default after 60 minutes (`OpenId:AccessTokenLifetimeMinutes` of the identity service). Afterwards the device shows the login. Tokens of deleted admins are rejected at once, since they have no permissions anymore.
 
