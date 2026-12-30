@@ -18,7 +18,7 @@ The app needs Flutter 3.47 or later. The Android build uses Gradle 9.3.1, the An
 
 On first start a private/public key will be generated to sign your requests to the backed server.
 
-Enter Your name and register your device by scanning the qr code in the admin app.
+Enter Your name and register your device by scanning the qr code in the admin app. The app then waits until an admin [approves](../concepts/clients.mdx#approval) the device.
 
 You are ready to go.
 

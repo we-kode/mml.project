@@ -43,7 +43,7 @@ A role has either **Full access**, which includes the permissions of future vers
 | Statistics | View, export |
 | Synchronization | Instances: view, register, approve or reject, unlink, change address. Invitations: view, create, delete. Rules: view, create, edit, delete. Audit log: view, delete |
 | AI | Jobs: view, start, cancel, process again. Templates: view, create, edit, delete. Genres: view, edit |
-| Change global settings | Compression, upload validation, share settings, AI, retention of the audit log, storage, statistics, backup |
+| Change global settings | Compression, upload validation, share settings, AI, retention of the audit log, storage, statistics, backup, confirmation code of devices |
 | Admins | View, create, edit, delete, assign roles, reset password |
 | Roles | View, create, edit, delete |
 
@@ -51,7 +51,7 @@ A role has either **Full access**, which includes the permissions of future vers
 - **AI suggestions:** Admins who may edit records may also let the [AI suggest](./ai#suggestions-for-title-and-language) their title and language. No permission of the AI area is needed.
 - **Catalog:** Merging genres, artists or albums changes all records and rules using them, also without permissions for records and rules. Everybody who may view a value sees the number of its usages, but the records and rules themselves only with their permission. Admins who may edit or upload records can choose covers of the library without a permission for covers.
 - **Backup** of records is only needed to create, link, rename or remove [backups](./backup) by hand. Uploading and editing records updates the backup without it.
-- **Register** devices includes everything the registration offers: naming the device, assigning its groups and taking over the data of an old device or deleting it.
+- **Register** devices includes everything the registration offers: naming the device, assigning its groups, [approving](./clients#approval) or rejecting it and taking over the data of an old device or deleting it.
 - **Assign groups** does not need permissions for groups. An admin, who may not manage groups, can still assign them to records or devices.
 - Every admin may change the own name, password and [personal settings](#personal-settings), manage the own sessions and see the instance names. Lists for filters and assignments, e.g. groups and genres, and the global settings can be read by every admin, changing settings needs the permission.
 - Admins without **Assign groups** for records upload with the default groups only.
@@ -72,7 +72,7 @@ The role **Superadmin** has full access and can neither be changed nor deleted. 
 - Nobody can assign roles to oneself or delete the own account. Only superadmins can change the permissions of a role they have.
 
 :::caution
-Whoever may create or edit roles can grant every single permission to other admins. Grant the permissions for roles and **Assign roles** only to trusted admins.
+Admins can only grant permissions they have themselves, with a new role, a changed one or by assigning it. Permissions, which a role or an admin already has, stay when others change them. Still, grant the permissions for roles and **Assign roles** only to trusted admins.
 :::
 
 ### Reset a password
@@ -97,8 +97,13 @@ Every login of an admin creates a session for this device. The admin app sends t
 - **Logout** in the admin app ends only the session of this device. The admin stays logged in on other devices.
 - **Settings → Signed-in devices** lists the active sessions of the logged in admin with the device, the login date and the last activity. **This device** marks the own session. **End session** ends one session; ending the own session logs out.
 - **Sign out on all devices** ends all sessions of the admin, including the own one.
+- Changing the own password ends all sessions except the own one.
 - [Resetting the password](#reset-a-password) of an admin or deleting an admin ends all sessions of this admin.
 
-An ended session can no longer renew its login. An access token issued before stays valid until it expires, by default after 60 minutes (`OpenId:AccessTokenLifetimeMinutes` of the identity service). Afterwards the device shows the login. Tokens of deleted admins are rejected at once, since they have no permissions anymore.
+An ended session can no longer renew its login, and its access token is refused at once: Identity answers with `401`. Media grants no permissions anymore, as soon as Identity reported the end over the message bus, after one minute at the latest.
+
+### Failed logins
+
+After 5 failed logins with a name from one address the next ones have to wait, first 5 seconds and then twice as long each time, up to 15 minutes. After 50 failed logins with any names the address has to wait 15 minutes. The account itself is never locked, so nobody can lock out an admin from another address. This needs the real addresses of the devices, see [Reverse proxy](../setup/backend/05-reverse-proxy.md).
 
 Sessions created by admin apps before 4.1.0 show **Unknown device**.

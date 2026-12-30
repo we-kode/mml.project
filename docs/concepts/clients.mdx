@@ -9,7 +9,7 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 Clients are devices registered and authorized to listen to **your** [records](./records). One client can only listen to [records](./records) in the same [group](./groups) as the client belongs to.
 
-First of all one client needs to be regsitered by scanning the qr code in the admin app. The [admin](./admins) can assign [groups](./groups) to the client before saving.
+First of all one client needs to be registered by scanning the qr code in the admin app. The [admin](./admins) can assign [groups](./groups) to the client before [approving](#approval) it.
 
 If a client with a similar name exists, e.g. the old device of the user, the admin app shows it before saving. **Assume data and delete** gives the new client the groups, the backed up [offline playlists](./offline_playlists#move-playlists-to-a-new-device) and the backed up [personal settings](#settings-backup) of the old client and deletes the old client. **Assume data** copies the same data, but keeps the old client, e.g. when a second device is registered. Both clients are independent afterwards.
 
@@ -21,9 +21,41 @@ The admin app shows whether a client is online and listening right now and filte
 
 Clients can remove their registration at any time in the settings of the mobile app. On performing this action the client will be removed from server. Identity deletes the client with its tokens and Media deletes its backed up playlists and settings and the share links it created, and removes it from the recipients of announcements. The same happens, when the admin deletes a client. Without connection to the server the app deletes only the data on the device; the admin deletes the client on the server later.
 
+## Approval
+
+A newly registered device receives no records, livestreams, announcements or stored data until an admin approves it. Meanwhile the mobile app shows a waiting screen. After the approval it goes on by itself with the [privacy consent](#privacy-consent), if it is not answered yet, and the records. The server enforces this, so an own or changed app does not get any data either.
+
+- **Approve** at the end of the registration saves the name and the groups and approves the device. The permission to register devices is needed.
+- Closing the dialog before asks what happens to the device: **Reject** deletes it and the mobile app returns to the registration. **Decide later** keeps it waiting. It is marked in the list, found with the filter **Waiting for approval** and can be approved or rejected there. Waiting devices are not deleted automatically.
+- Mobile apps before 4.1.0 have no waiting screen. Their list stays empty until the approval.
+- Admin apps before 4.1.0 approve the device by saving it.
+
+Devices registered before the update to 4.1.0 are approved.
+
+### Confirmation code
+
+The user enters the name during the registration, so the server can not check who registers. If the admin does not see the person, a code of 4 digits proves, that the shown device is the one to be approved. It is checked in the step **Validation** of the registration before similar devices are offered, so the data of another user can not be assumed for a foreign device. **Settings → Devices → Confirmation code** in the admin app offers three levels:
+
+| Level | Device shows | Admin app shows | The admin |
+| --- | --- | --- | --- |
+| **Off** (default) | no code | no code | only approves |
+| **Compare** | 4 digits | the same digits | confirms that they match or rejects the device |
+| **Enter** | 4 digits | four empty boxes | enters the digits, the last one goes on by itself. After 5 wrong codes the device is deleted |
+
+The level applies to devices, which register afterwards, and to all admin and registration apps of the server. Update them first: versions before 4.1.0 can not approve devices with **Compare** or **Enter**. If the mobile app of a device is too old to show a code, the admin is warned and confirms having checked the person. Changing the level needs the permission **Confirmation code** of the global settings.
+
+## Change the server
+
+If the address of the server changed and the device did not [move by itself](../setup/backend/operations.md), the user scans the connection settings QR code of the admin app under **Update connection settings**. The app shows the new server and asks before it connects:
+
+- If the code is signed by the server of the device, the app only asks to confirm it. The device receives the key to check this from its server on every start since 4.1.0.
+- Otherwise the app warns, since the code could lead to a foreign server. This is also the case, if the admin app or the server is older than 4.1.0 or the server lost its key. Only confirm codes received directly from the admin.
+
+The app changes the server only after the new one accepted the device. Otherwise it keeps the current connection. The registration is never lost by scanning a code.
+
 ## Privacy consent
 
-After the registration, before the app opens, the mobile app asks what it may share with the server beyond the data needed to work. Existing installations are asked once after the update. The name, the device, the registration date and the last activity are needed to work and are only listed. If the app has a privacy policy, it is linked there and next to the name in the registration, see [Customize](../customize/fork-and-release#customize).
+After the [approval](#approval) of a new registration, before the app opens, the mobile app asks what it may share with the server beyond the data needed to work. Existing installations are asked once after the update. The name, the device, the registration date and the last activity are needed to work and are only listed. If the app has a privacy policy, it is linked there and next to the name in the registration, see [Customize](../customize/fork-and-release#customize).
 
 | Purpose | Setting |
 | --- | --- |
