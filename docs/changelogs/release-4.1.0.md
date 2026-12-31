@@ -75,6 +75,7 @@ Existing installations follow the [upgrade guide](#upgrade-from-402) at the end 
 - Upper and lower case no longer creates duplicate genres, artists and albums.
 - **Logout** of an admin ends only the session of the current device.
 - The [share pages](../setup/backend/07-media.md#style-the-share-pages) have a new design and are available in Ukrainian.
+- The login of mobile apps before 4.1.0 is deprecated. The next major release will no longer accept it, so update the mobile app before.
 
 ### Breaking changes
 
