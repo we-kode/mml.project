@@ -94,6 +94,7 @@
   --wkd-sys-shape-corner-extra-small: 0.25rem;
   --wkd-sys-shape-corner-small: 0.5rem;
   --wkd-sys-shape-corner-medium: 0.75rem;
+  --wkd-sys-shape-corner-large-increased: 1.25rem;
   --wkd-sys-shape-corner-full: 999rem;
   --wkd-sys-state-hover-state-layer-opacity: 0.08;
   --wkd-sys-state-pressed-state-layer-opacity: 0.1;
@@ -392,46 +393,103 @@ code {
     no-repeat center / contain;
 }
 
-/* The architecture diagram is drawn with fixed colors; map them to the design system. */
-.arcImage {
+/* The architecture diagram takes its colors from the tokens. On narrow screens it scrolls instead of shrinking. */
+.arc {
+  margin-bottom: 1.5rem;
+  overflow-x: auto;
+}
+
+.arc svg {
   display: block;
   width: 100%;
+  min-width: 50rem;
   height: auto;
+  letter-spacing: 0;
 }
 
-.arcImage [fill='#ccc'] {
-  fill: var(--wkd-sys-color-surface-container-high);
+.arc-server {
+  fill: var(--wkd-sys-color-surface-container);
 }
 
-.arcImage [fill='#fff'],
-.arcImage [fill='#FFF'] {
+.arc-box {
   fill: var(--wkd-sys-color-surface-container-lowest);
+  stroke: var(--wkd-sys-color-outline-variant);
+  stroke-width: 1.5;
 }
 
-.arcImage [fill='#005db9'] {
-  fill: var(--wkd-sys-color-primary);
+.arc-box.arc-client {
+  fill: var(--wkd-sys-color-secondary-container);
+  stroke: none;
 }
 
-.arcImage [stroke='#005db9'] {
-  stroke: var(--wkd-sys-color-primary);
-}
-
-.arcImage [fill='#a8c8ff'] {
+.arc-box.arc-proxy {
   fill: var(--wkd-sys-color-primary-container);
+  stroke: none;
 }
 
-.arcImage [fill='#386b00'] {
-  fill: var(--wkd-sys-color-outline);
+.arc-box.arc-service {
+  fill: var(--wkd-sys-color-primary);
+  stroke: none;
 }
 
-.arcImage [stroke='#386b00'],
-.arcImage [stroke='#6881b3'],
-.arcImage [stroke='#ccc'] {
+.arc-box.arc-extra {
   stroke: var(--wkd-sys-color-outline);
+  stroke-dasharray: 6 5;
 }
 
-.arcImage foreignObject * {
-  color: var(--wkd-sys-color-on-primary) !important;
+.arc-title,
+.arc-sub {
+  fill: var(--wkd-sys-color-on-surface);
+  text-anchor: middle;
+}
+
+.arc-title {
+  font-size: 1.25em;
+  font-weight: 600;
+}
+
+.arc-sub {
+  font-size: 1em;
+}
+
+.arc-title.arc-client,
+.arc-sub.arc-client {
+  fill: var(--wkd-sys-color-on-secondary-container);
+}
+
+.arc-title.arc-proxy,
+.arc-sub.arc-proxy {
+  fill: var(--wkd-sys-color-on-primary-container);
+}
+
+.arc-title.arc-service,
+.arc-sub.arc-service {
+  fill: var(--wkd-sys-color-on-primary);
+}
+
+.arc-group {
+  fill: var(--wkd-sys-color-on-surface-variant);
+  font-size: 1em;
+  font-weight: 500;
+}
+
+.arc-label {
+  fill: var(--wkd-sys-color-on-surface-variant);
+  font-size: 0.9375em;
+}
+
+.arc-line {
+  fill: none;
+  stroke: var(--wkd-sys-color-outline);
+  stroke-width: 2;
+}
+
+.arc-line.arc-optional {
+  stroke-dasharray: 6 5;
+}
+
+.arc-head {
+  fill: var(--wkd-sys-color-outline);
 }
 
 /* Start page: hero with the product icons, feature cards and the two apps. */
@@ -439,6 +497,13 @@ code {
   margin: 0 0 2rem;
   border-radius: 1.75rem;
   background-color: var(--wkd-sys-color-surface-container);
+  overflow: hidden;
+}
+
+.home-hero__image {
+  vertical-align: bottom;
+  width: 100%;
+  height: auto;
 }
 
 .home-hero__inner {
@@ -573,7 +638,22 @@ code {
   border-radius: 22.5%;
 }
 
+.home-screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.home-screens img {
+  width: 100%;
+  height: auto;
+  border: 0.0625rem solid var(--wkd-sys-color-outline-variant);
+  border-radius: var(--wkd-sys-shape-corner-large-increased);
+}
+
 .home-shot {
+  height: auto;
   margin-bottom: 1.5rem;
   border-radius: var(--wkd-sys-shape-corner-medium);
 }

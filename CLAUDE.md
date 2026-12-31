@@ -9,6 +9,7 @@ Docusaurus 2 site for My Media Lib setup, concepts, architecture, customization,
 - `docs/` contains MDX and Markdown pages. The sidebar is generated from the filesystem.
 - `docusaurus.config.js` configures the site, docs route, theme, and GitHub Pages deployment.
 - `src/css/` contains theme overrides; `static/` contains public assets.
+- `tools/screenshots` creates the screenshots in `static/img` and the store images of the app with invented data, see its README.
 - `package.json` defines Docusaurus and TypeScript checks.
 
 ## Local commands

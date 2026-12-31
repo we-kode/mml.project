@@ -26,6 +26,16 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
     <img src={useBaseUrl('/img/admin_icon.svg')} alt="" />
   </div>
 </div>
+<ThemedImage
+  alt="Records in the admin app and the player of the app"
+  className="home-hero__image"
+  width="2000"
+  height="1060"
+  sources={{
+    light: useBaseUrl('/img/hero_light.webp'),
+    dark: useBaseUrl('/img/hero_dark.webp'),
+  }}
+/>
 </section>
 
 ## What you get
@@ -80,22 +90,58 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 Both apps offer light and dark mode, colors to choose, text that scales up to twice the size and support for screen readers. Build them with **your own** title and icon for your family, friends, members of your organization or your customers, see [Fork and release](./customize/fork-and-release.md).
 
-<ThemedImage
-  alt="Admin app"
-  className="center home-shot"
-  sources={{
-    light: useBaseUrl('/img/admin_light.gif'),
-    dark: useBaseUrl('/img/admin_dark.gif'),
-  }}
-/>
+<div className="home-screens">
+  <ThemedImage
+    alt="Records in the app"
+    width="720"
+    height="1560"
+    loading="lazy"
+    sources={{
+      light: useBaseUrl('/img/app_list_light.webp'),
+      dark: useBaseUrl('/img/app_list_dark.webp'),
+    }}
+  />
+  <ThemedImage
+    alt="Text of a record in the app"
+    width="720"
+    height="1560"
+    loading="lazy"
+    sources={{
+      light: useBaseUrl('/img/app_text_light.webp'),
+      dark: useBaseUrl('/img/app_text_dark.webp'),
+    }}
+  />
+  <ThemedImage
+    alt="Offline playlists in the app"
+    width="720"
+    height="1560"
+    loading="lazy"
+    sources={{
+      light: useBaseUrl('/img/app_playlists_light.webp'),
+      dark: useBaseUrl('/img/app_playlists_dark.webp'),
+    }}
+  />
+  <ThemedImage
+    alt="Livestream in the app"
+    width="720"
+    height="1560"
+    loading="lazy"
+    sources={{
+      light: useBaseUrl('/img/app_live_light.webp'),
+      dark: useBaseUrl('/img/app_live_dark.webp'),
+    }}
+  />
+</div>
 
 <ThemedImage
-  alt="App"
-  width="500"
+  alt="Statistics in the admin app"
   className="center home-shot"
+  width="2400"
+  height="1350"
+  loading="lazy"
   sources={{
-    light: useBaseUrl('/img/app_light.gif'),
-    dark: useBaseUrl('/img/app_dark.gif'),
+    light: useBaseUrl('/img/admin_statistics_light.webp'),
+    dark: useBaseUrl('/img/admin_statistics_dark.webp'),
   }}
 />
 

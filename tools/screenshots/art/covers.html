@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf8><style>*{margin:0}body{width:800px;height:800px;overflow:hidden;font-family:Roboto,'Segoe UI'}svg{display:block}</style><body><script>
+const n=+location.hash.slice(1);let s=n*97+13;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const P=[["#0f2a4a","#2c6e9b","#f2b56b","#fbe3c0"],["#23403a","#4f8a74","#cfe3c8","#f4f0dc"],["#3a2447","#7d4f8c","#e39ab0","#fbe4e0"],["#5a2a1f","#c4623f","#f0b27a","#fdeed8"],["#12343b","#2d6a73","#9fd0cb","#eef7f2"],["#2b2d42","#5c6a9a","#b9c4e6","#f1f3fb"],["#4a3b12","#a8862b","#ecd27c","#fdf7e0"],["#1d3b2a","#6b9a4b","#dbe58f","#fbfbe6"],["#401d2e","#a33f5f","#f0a7a0","#fdeae2"],["#0c2d48","#145da0","#6fb7e0","#e6f3fb"],["#33302c","#7a6f63","#cdbfae","#f6f1ea"],["#1b2a41","#3f6c8f","#e8a87c","#f8e9dc"]];
+const c=P[n],w=800;let g='',d='';
+const R=(x,y,a,b,f,o=1,e='')=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${f}" opacity="${o}" ${e}/>`,C=(x,y,q,f,o=1,e='')=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${f}" opacity="${o}" ${e}/>`;
+const wave=(y,a,f,o,ph,k=1)=>{let p=`M0 800 L0 ${y}`;for(let x=0;x<=800;x+=10)p+=` L${x} ${y+a*Math.sin(x/800*6.283*k+ph)+a*.4*Math.sin(x/800*14+ph*2)}`;return`<path d="${p} L800 800Z" fill="${f}" opacity="${o}"/>`};
+const grad=(a,b,t=0)=>`<linearGradient id="g" x1="0" y1="0" x2="${t}" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+switch(n){
+case 0:d=grad(c[0],c[2]);g=R(0,0,w,w,'url(#g)')+C(400,430,130,c[3])+wave(470,18,c[1],.9,1)+wave(560,24,c[0],.75,2.4)+wave(660,20,c[0],1,4);break;
+case 1:d=grad(c[3],c[2]);g=R(0,0,w,w,'url(#g)')+C(590,210,80,'#fff',.8)+wave(400,70,c[1],.45,.6)+wave(500,60,c[1],.8,2.2)+wave(620,50,c[0],1,3.6);break;
+case 2:d=grad(c[0],c[1],1);g=R(0,0,w,w,'url(#g)');for(let i=9;i>0;i--)g+=C(400,800,i*82,[c[2],c[3],c[1]][i%3],.32+.05*(9-i));break;
+case 3:g=R(0,0,w,w,c[3]);for(let i=0;i<16;i++){const h=120+420*Math.abs(Math.sin(i*.7+.6));g+=R(48+i*45,400-h/2,26,h,i%4==1?c[0]:i%3==0?c[2]:c[1],1,'rx="13"')}break;
+case 4:d=grad(c[3],c[2]);g=R(0,0,w,w,'url(#g)');for(let i=0;i<6;i++)g+=`<ellipse cx="${400}" cy="${430}" rx="${330-i*52}" ry="${250-i*42}" fill="none" stroke="${i%2?c[1]:c[0]}" stroke-width="${10-i}" opacity="${.9-i*.08}" transform="rotate(${i*13-20} 400 430)"/>`;g+=C(400,430,26,c[0]);break;
+case 5:d=grad(c[0],c[1]);g=R(0,0,w,w,'url(#g)');for(let i=0;i<70;i++)g+=C(r()*800,r()*520,1.5+r()*4,c[3],.4+r()*.6);g+=C(560,240,86,c[3])+C(595,218,78,c[0],.92)+wave(610,40,c[0],.85,1)+wave(690,26,"#171829",1,3);break;
+case 6:g=R(0,0,w,w,c[2]);for(let y=0;y<4;y++)for(let x=0;x<4;x++){const q=Math.floor(r()*4)*90,X=x*200,Y=y*200;g+=`<g transform="rotate(${q} ${X+100} ${Y+100})"><path d="M${X} ${Y}h200a200 200 0 0 1 -200 200Z" fill="${[c[0],c[1],c[3]][Math.floor(r()*3)]}"/></g>`}break;
+case 7:d=grad(c[3],c[2]);g=R(0,0,w,w,'url(#g)');for(let i=0;i<9;i++){const x=70+i*84,h=330+130*Math.sin(i*1.3);g+=`<path d="M${x} 800 C${x-20} ${760-h*.5} ${x+36} ${800-h*.7} ${x+8} ${800-h}" stroke="${c[0]}" stroke-width="7" fill="none"/>`;for(let k=0;k<5;k++){const y=790-h*(.35+k*.14),z=k%2?1:-1;g+=`<ellipse cx="${x+z*30}" cy="${y}" rx="34" ry="13" fill="${k%2?c[1]:c[0]}" transform="rotate(${z*-32} ${x+z*30} ${y})"/>`}}break;
+case 8:d=grad(c[1],c[2],1);g=R(0,0,w,w,'url(#g)')+C(300,340,210,c[3],.9)+C(500,460,210,c[0],.55)+C(400,400,70,c[2],.9);break;
+case 9:d=grad(c[3],c[2]);g=R(0,0,w,w,'url(#g)');for(let i=0;i<9;i++)g+=wave(300+i*58,26-i,i%2?c[1]:c[0],.16+.07*i,i*1.1,1+i*.12);break;
+case 10:g=R(0,0,w,w,c[3]);for(let i=0;i<14;i++)g+=R(60+i*50,120,34,560,i%7==1||i%7==3||i%7==6?c[0]:c[2],i%2?.95:.7);g+=R(0,440,w,360,c[3],.0)+C(610,250,120,c[1],.85);break;
+case 11:d=grad(c[0],c[2]);g=R(0,0,w,w,'url(#g)')+C(400,520,150,c[3],.95)+`<path d="M0 620L170 400L300 560L450 330L640 590L800 440V800H0Z" fill="${c[1]}"/><path d="M0 720L200 560L380 700L560 540L800 690V800H0Z" fill="${c[0]}"/>`;break;}
+document.body.innerHTML=`<svg width=800 height=800 viewBox="0 0 800 800"><defs>${d}</defs>${g}</svg>`</script>
