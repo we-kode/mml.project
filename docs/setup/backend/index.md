@@ -9,7 +9,11 @@ title: Backend
 Securing and hardening of your server and infrastructure is up to you and will not be covered in this documentation.
 :::
 
-You can install the backend on a server you like. Its your choice. You can use [kubernetes](https://kubernetes.io/), [.net](https://learn.microsoft.com/en-us/dotnet/framework/deployment/) or [docker compose](https://docs.docker.com/compose/) to deploy the backend services. In this documentation we will focus only on the setup of the backend with [docker compose](https://docs.docker.com/compose/) on a [ubuntu 22.05 LTS](https://releases.ubuntu.com/22.04/). Here we show you a step by setp guide you can use to setup the backend manually. Feel free to automate the process. However we do not provide a setup script.
+You can install the backend on a server you like. Its your choice. You can use [kubernetes](https://kubernetes.io/), [.net](https://learn.microsoft.com/en-us/dotnet/framework/deployment/) or [docker compose](https://docs.docker.com/compose/) to deploy the backend services. In this documentation we will focus only on the setup of the backend with [docker compose](https://docs.docker.com/compose/) on a [ubuntu 22.05 LTS](https://releases.ubuntu.com/22.04/). Here we show you a step by step guide you can use to setup the backend manually.
+
+:::tip Installer
+The [installer](./installer.md) does all these steps for you, in the browser or the terminal. Use the manual steps, if you want full control over your setup.
+:::
 
 The backend consists of multple services which need to be setup seperate. We provide one [mono docker-compose file and a default .env-configuration](https://github.com/we-kode/mml.deployment) file.
 In the [.env](https://github.com/we-kode/mml.deployment/blob/develop/.env) file defaults are defined. Feel free to change the configuration on your neeeds.

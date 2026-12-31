@@ -11,6 +11,7 @@
 ## Setup
 
 - [Backend setup](https://we-kode.github.io/mml.project/setup/backend): Overview and order of the backend setup steps.
+- [Backend installer](https://we-kode.github.io/mml.project/setup/backend/installer): Guided installation, updates, settings, backups and exports in the browser or terminal.
 - [Backend step 1: Prepare the server](https://we-kode.github.io/mml.project/setup/backend/prepare-server): Deployment files, instance name, mml user and Docker.
 - [Backend step 2: Certificates and keys](https://we-kode.github.io/mml.project/setup/backend/certificates-and-keys): TLS variants, certificates, secrets and app keys.
 - [Backend step 3: Database](https://we-kode.github.io/mml.project/setup/backend/database): PostgreSQL and the databases of Identity and Media.
@@ -25,7 +26,7 @@
 
 ## Changelogs
 
-- [Release 4.1.0](https://we-kode.github.io/mml.project/changelogs/4.1.0): Upcoming release, static privacy policy and legal information pages of the reverse proxy, listening statistics, livestreams in real time and the upgrade from 4.0.2.
+- [Release 4.1.0](https://we-kode.github.io/mml.project/changelogs/4.1.0): Static privacy policy and legal information pages of the reverse proxy, listening statistics, livestreams in real time and the upgrade from 4.0.2.
 - [Release 4.0.2](https://we-kode.github.io/mml.project/changelogs/4.0.2): Bugfixes of the message bus connection with special characters in user or password and of the login on instances with upper case letters, and the upgrade from 4.0.1.
 - [Release 4.0.1](https://we-kode.github.io/mml.project/changelogs/4.0.1): Bugfix of the reverse proxy for services without TLS and the upgrade from 4.0.0.
 - [Release 4.0.0](https://we-kode.github.io/mml.project/changelogs/4.0.0): New features, bugfixes and breaking changes of 4.0.0 and the upgrade from 3.x.
