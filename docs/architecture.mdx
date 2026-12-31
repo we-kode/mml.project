@@ -1,13 +1,87 @@
 ---
 sidebar_position: 5
+hide_table_of_contents: true
 ---
 
-import DocusaurusSvg from '../static/img/arc.svg';
+import ArchitectureDiagram from '../static/img/arc.svg';
 
 # Architecture
 
-<DocusaurusSvg className="arcImage"/>
+My Media Lib consists of two apps and a backend, which runs with Docker Compose on your server. The apps talk to one address only, the [reverse proxy](./setup/backend/05-reverse-proxy.md). Behind it two services share the work: **Identity** knows who may do what, **Media** knows the records.
 
-## Federation
+<div className="arc" role="region" aria-label="Architecture diagram" tabIndex={0}>
+  <ArchitectureDiagram role="img" aria-label="The apps, browsers and partner instances reach Identity, Media and MediaMTX over the reverse proxy. Identity sends events to Media over RabbitMQ, and Media asks Identity for tokens, groups and permissions. Both store their data in PostgreSQL. Identity uses Redis, Media uses files and optional AI APIs." />
+</div>
 
-Instances can synchronize [records](./concepts/records) with partner instances. The Media services of the partners communicate directly over HTTPS through the reverse proxy; Identity is not involved. Requests between partners are signed with keys owned by the Media service, records are transferred in resumable parts and admins are informed over the SignalR hub `/hub/federation`. See [Federation](./concepts/federation) for details.
+Dashed lines are optional: [livestreams](./concepts/livestreams/index.mdx) and the [AI processing](./concepts/ai.mdx) are off by default.
+
+## Components
+
+| Component | Technology | Responsibility |
+| --- | --- | --- |
+| [App](./setup/app.md) | Flutter, Android and iOS | Listening: streaming, offline playlists and livestreams |
+| [Admin app](./setup/administration-app.mdx) | Flutter, Windows, Linux and macOS | Management of records, devices, groups, admins and livestreams, statistics |
+| Reverse proxy | Nginx | TLS, request limits and routing to the services |
+| [Identity](./setup/backend/06-identity.md) | .NET, OpenIddict | [Admins](./concepts/admins.mdx) and roles, [clients](./concepts/clients.mdx), [groups](./concepts/groups.mdx), login and tokens |
+| [Media](./setup/backend/07-media.md) | .NET, ffmpeg | [Records](./concepts/records.mdx), streaming, [sharing](./concepts/sharing.mdx), [statistics](./concepts/statistics.mdx), [federation](./concepts/federation.mdx), backup and AI processing |
+| MediaMTX, optional | MediaMTX | Takes livestreams from their source and sends them to the listeners |
+| Message bus | RabbitMQ | Events from Identity to Media |
+| Database | PostgreSQL with pgvector | One database for each service |
+| Cache | Redis | Registration codes of Identity |
+
+## How the parts work together
+
+### Register a device
+
+1. The admin app shows a QR code. It contains the address of the server and a registration code, which can be used once.
+2. The app creates a key pair, scans the code and registers at Identity with its public key. The private key stays on the device.
+3. An admin [approves](./concepts/clients.mdx#approval) the device and assigns its groups.
+4. From now on the app signs in with its key and receives a token, which it sends with every request.
+
+### Listen to a record
+
+1. The app asks Media for records and sends its token.
+2. Media checks the token with the keys of Identity and asks Identity for the groups of the device. The answer is cached for a few minutes.
+3. Media returns only records of these groups and streams the audio.
+
+### Change groups and permissions
+
+Identity owns clients, groups and admins. Every change is stored together with its event in the database and then sent over the message bus. Media receives it, updates its copy of the groups and forgets cached permissions, so changes take effect without a restart. If the message bus is not available, Identity [sends the events later](./setup/backend/operations.md).
+
+### Upload a record
+
+The admin app sends the file to Media. Media reads its tags, converts it to MP3 with the configured bitrate and stores it. Transcripts, the backup and the synchronization with partners follow in the background, so the upload does not wait for them.
+
+### Listen to a livestream
+
+MediaMTX receives the sound or video from the source. Media creates the livestream there and checks every request to listen or to send. The app plays it in real time with WebRTC, directly from MediaMTX. If this is not possible in the network of the listener, it uses HLS over the reverse proxy. See [Livestreams](./concepts/livestreams/index.mdx).
+
+### Synchronize with partners
+
+Instances can synchronize [records](./concepts/records.mdx) with partner instances. The Media services of the partners communicate directly over HTTPS through the reverse proxy; Identity is not involved. Requests between partners are signed with keys owned by the Media service, records are transferred in resumable parts and admins are informed over the SignalR hub `/hub/federation`. See [Federation](./concepts/federation.mdx) for details.
+
+## Addresses
+
+The reverse proxy decides by the path, which service answers. All other paths go to Media.
+
+| Path | Service |
+| --- | --- |
+| `/api/v*/identity`, `/.well-known`, `/hub/client` | Identity |
+| `/livestream/webrtc`, `/livestream/hls` | MediaMTX |
+| `/privacy`, `/legal` | Files of the reverse proxy |
+| Everything else, e.g. `/api/v*/media`, `/hub/livestream`, `/hub/federation` | Media |
+
+## Where your data is stored
+
+| Data | Place |
+| --- | --- |
+| Admins, roles, clients, groups | Database of Identity |
+| Titles, tags, transcripts, statistics, share links, settings | Database of Media |
+| Audio files | Folder of the records on your server, optionally a copy in the [backup folder](./concepts/backup.mdx) |
+| Offline playlists and keys of a device | On the device, playlists optionally [backed up on the server](./concepts/offline_playlists.mdx#backup-on-the-server) |
+
+Records leave your server only if you want it: with [share links](./concepts/sharing.mdx), [partner instances](./concepts/federation.mdx), or [AI APIs in the cloud](./concepts/ai.mdx).
+
+## Networks
+
+Only the reverse proxy and, if you offer livestreams, MediaMTX open ports. Database, cache, message bus and both services are reachable only inside the Docker network `wekode.mml`. MediaMTX runs in a second network, `wekode.mml.livestream`, together with Media and the reverse proxy. It can not reach the database, the cache, the message bus or Identity.
