@@ -5,7 +5,7 @@ title: Operations
 
 # Operations
 
-Topics for a running backend, which are not needed for the first setup.
+Topics for a running backend, which are not needed for the first setup. The [installer](./installer.md) does most of them for you: settings, moving to another domain, backups, the update of PostgreSQL and the export of records.
 
 ## SSL termination at an external proxy
 
@@ -22,6 +22,28 @@ The external proxy has to send the headers `X-Forwarded-For` and `X-Forwarded-Pr
 :::caution Security
 With `PROXY_TLS=false` the reverse proxy trusts the `X-Forwarded-Proto` header. Allow only your external proxy to reach `SSL_PORT`, e.g. with a firewall rule.
 :::
+
+## Storage usage
+
+The admin app shows in **Settings → Storage** how much of the storages of the server is used:
+
+- **Media**: the filesystem of `VOL_RECORDS`, e.g. an external disk.
+- **Server & database**: the filesystem Docker stores the containers on. The database folder `PGDATA_VOL` usually lies on it as well.
+- **Backup**: the filesystem of the [backup folder](../../concepts/backup.mdx), if it is connected and reachable.
+
+Media measures the whole filesystem a path lies on, like `df`. If both lie on the same disk, both show the same values. If a storage reaches the threshold set in **Settings → Storage → Warn from** (90 % by default), the bar turns red and every list of the admin app shows a notice to extend the storage until the usage is below the threshold again. The admin app loads the usage after the login and every 30 minutes.
+
+If `PGDATA_VOL` lies on another disk than the Docker data, mount it read only into Media and add it to `Storage:Paths` of the [Media settings](./07-media.md#storage), e.g. `${PGDATA_VOL}:/storage/database:ro` and `"Database": "/storage/database"`. Media only reads the usage of the filesystem, not the files.
+
+## Outages of the database or the message bus
+
+Identity and Media keep running, if PostgreSQL or RabbitMQ restart or are not available for a short time:
+
+- Requests to the database are retried up to 3 times with a delay of at most 5 seconds. Changes made in one transaction, such as saving an uploaded record, are not retried. They fail as a whole and are rolled back.
+- If the database or the message bus is still not available, the request answers with `503 Service Unavailable` and the header `Retry-After: 5`. The log contains one warning per failed request.
+- On start, the services wait up to 60 seconds for the database. Media also waits for the message bus. If it is still not available after that time, the service stops and Docker restarts it because of `restart: always`.
+- The healthchecks of `wekode.mml.db` and `wekode.mml.mbus` in `docker-compose.yml` let Identity and Media start only, when both accept connections. Check them with `sudo docker compose ps`.
+- RabbitMQ reconnects automatically. Identity stores events for groups and clients in the table `outbox_message` together with the change and sends them every 2 seconds in the order they were created. Events, which cannot be sent, stay in the table and are sent, when the message bus is available again. An event can be delivered twice, which Media handles. Events with an unknown type are marked with `attempts = -1`, logged as error and removed after 30 days.
 
 ## Move to another domain
 
@@ -77,7 +99,7 @@ HTTP_PORT=192.168.10.2:80
 sudo docker compose up -d wekode.mml.reverseproxy
 ```
 
-Check that `https://mml.example.com/.well-known/openid-configuration` and `https://mymml.dynv6.net:5050/.well-known/openid-configuration` both answer. The issuer in the answer is still the old domain.
+Check that `https://mml.example.com/.well-known/openid-configuration` and `https://mymml.dynv6.net:5050/.well-known/openid-configuration` both answer with the header `App-Key`. The issuer in the answer is still the old domain.
 
 **3. Issuer:** Set the issuer in `~/medialib/identity/appsettings.json` and `~/medialib/media/appsettings.json` and restart both services together.
 
@@ -113,9 +135,9 @@ Each device with a current app moves to `mml.example.com` on its next start. New
 
 ## Update database
 
-Use a fixed version of the postgres docker image in `POSTRES_VERSION` and not the `latest` tag, so postgres is only updated when you decide to.
+The database image is set in `POSTGRES_IMAGE`, by default `pgvector/pgvector:pg18`. Its tag fixes the major version, so postgres is only updated to a new major version when you decide to.
 
-- **Minor version**, e.g. `18.5` to `18.6`: Set the new version in `~/medialib/.env` and run `sudo docker compose up -d wekode.mml.db`. The data stays compatible.
+- **Minor version**, e.g. `18.5` to `18.6`: Pull the image again with `sudo docker compose pull wekode.mml.db` and run `sudo docker compose up -d wekode.mml.db`. The data stays compatible. With an own image, e.g. `postgres:18.5`, set the new version in `~/medialib/.env` first.
 - **Major version**, e.g. `17.6` to `18.1`: The new version can not start with the data of the old one. Dump the databases with the old version and import them into the new version as described below.
 
 The examples use the paths of [step 3](./03-database.md) and the default database names `identity` and `media`. Run all commands in `~/medialib`.
@@ -161,7 +183,7 @@ sudo chown 1001:1001 db/data
 
 ### 4. Start the new version
 
-Set the new version in `~/medialib/.env`, e.g. `POSTRES_VERSION=18.1`, and start the database. Postgres initializes the empty data folder and the [initial scripts](./03-database.md#database-inital-scripts) create the empty databases and users of `db/config`.
+Set the new version in `~/medialib/.env`, e.g. `POSTGRES_IMAGE=pgvector/pgvector:pg19`, and start the database. Postgres initializes the empty data folder and the [initial scripts](./03-database.md#database-inital-scripts) create the empty databases and users of `db/config`.
 
 ```bash
 sudo docker compose up -d wekode.mml.db

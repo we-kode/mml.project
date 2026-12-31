@@ -15,6 +15,12 @@ My Media Lib is maintained as multiple repositories. A change is complete only w
 - `mml.deployment` assembles the backend infrastructure and reverse proxy.
 - `mml.demo` provides a mock HTTPS backend for client testing.
 
+## Shared message contracts
+
+`mml.identity` and `mml.media` use the package `WeKoDe.MML.Messages`. It is published with the [GitHub releases of mml.messages](https://github.com/we-kode/mml.messages/releases), not on nuget.org. Both repositories contain the used package in the folder `nuget`, which is set as package source in `nuget.config`, so builds need no credentials.
+
+To use a new version, increase `Version` in `Messages.csproj` and merge it into `master` of `mml.messages`. The workflow creates the release. Then replace the package in the folder `nuget` of both repositories and update the version of their `PackageReference`.
+
 ## Change workflow
 
 1. Read the repository-specific `CLAUDE.md`, README, and nearby tests.

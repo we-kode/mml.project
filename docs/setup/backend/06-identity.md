@@ -41,7 +41,7 @@ cat ~/medialib/identity/appsettings.json
 
 ```json
 "TLS": {
-    "Cert": "/certs/<name of cert>.pfx",
+    "Cert": "/etc/ssl/certs/<name of cert>.pfx",
     "Password": "<password>"
   },
 ```
@@ -125,7 +125,7 @@ IDENTITY_APPSETTINGS=/home/mml/medialib/identity/appsettings.json
 IDENTITY_SECRETS_PATH=/home/mml/medialib/identity/secrets
 ```
 
-The [encryption and signing certificates](./02-certificates-and-keys.md#encryption-and-signing) are created in `IDENTITY_SECRETS_PATH` on the first start. Set user rights of the folders to the [docker user](./01-prepare-server.md#create-mml-user) and start the service.
+The [encryption and signing certificates](./02-certificates-and-keys.md#encryption-and-signing) and the key `wekode.mml.connection.pem`, which signs the [connection settings](../../concepts/clients.mdx#change-the-server), are created in `IDENTITY_SECRETS_PATH` on the first start. Set user rights of the folders to the [docker user](./01-prepare-server.md#create-mml-user) and start the service.
 
 ```bash
 mkdir -p identity/secrets
@@ -136,9 +136,9 @@ sudo docker compose up wekode.mml.identity -d
 ## Check
 
 ```bash
-curl https://<url>:<port>/.well-known/openid-configuration
+curl https://<url>:<port>/.well-known/openid-configuration -H "App-Key: <app_key>"
 ```
 
-The answer is a JSON document whose `issuer` is your `OpenId:Issuer`. Otherwise check `sudo docker compose logs wekode.mml.identity`.
+The answer is a JSON document whose `issuer` is your `OpenId:Issuer`. Without the app key Identity answers with `401`. Otherwise check `sudo docker compose logs wekode.mml.identity`.
 
 **Next:** [Step 7: Media](./07-media.md)

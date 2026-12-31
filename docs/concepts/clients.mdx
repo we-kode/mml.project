@@ -9,13 +9,105 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 Clients are devices registered and authorized to listen to **your** [records](./records). One client can only listen to [records](./records) in the same [group](./groups) as the client belongs to.
 
-First of all one client needs to be regsitered by scanning the qr code in the admin app. The [admin](./admins) can assign [groups](./groups) to the client before saving.
+First of all one client needs to be registered by scanning the qr code in the admin app. The [admin](./admins) can assign [groups](./groups) to the client before [approving](#approval) it.
+
+If a client with a similar name exists, e.g. the old device of the user, the admin app shows it before saving. **Assume data and delete** gives the new client the groups, the backed up [offline playlists](./offline_playlists#move-playlists-to-a-new-device) and the backed up [personal settings](#settings-backup) of the old client and deletes the old client. **Assume data** copies the same data, but keeps the old client, e.g. when a second device is registered. Both clients are independent afterwards.
 
 Information which are collected are the _first name, name and model of device_. Furthermore the admin see the _last activity timestamp_ of one client.
 
 Clients can be managed in the admin app by clicking on one of them. Multiple clients can be managed by long press on one of them.
 
-Clients can remove their registration at any time in the settings of the mobile app. On performing this action the client will be removed from server.
+The admin app shows whether a client is online and listening right now and filters the online clients with the tag **Online**, see [Online status](./statistics#online-status). The filter **Groups** can be inverted with the filter icon of its dialog and then shows the clients in none of the selected groups.
+
+Clients can remove their registration at any time in the settings of the mobile app. On performing this action the client will be removed from server. Identity deletes the client with its tokens and Media deletes its backed up playlists and settings and the share links it created, and removes it from the recipients of announcements. The same happens, when the admin deletes a client. Without connection to the server the app deletes only the data on the device; the admin deletes the client on the server later.
+
+## Approval
+
+A newly registered device receives no records, livestreams, announcements or stored data until an admin approves it. Meanwhile the mobile app shows a waiting screen. After the approval it goes on by itself with the [privacy consent](#privacy-consent), if it is not answered yet, and the records. The server enforces this, so an own or changed app does not get any data either.
+
+- **Approve** at the end of the registration saves the name and the groups and approves the device. The permission to register devices is needed.
+- Closing the dialog before asks what happens to the device: **Reject** deletes it and the mobile app returns to the registration. **Decide later** keeps it waiting. It is marked in the list, found with the filter **Waiting for approval** and can be approved or rejected there. Waiting devices are not deleted automatically.
+- Mobile apps before 4.1.0 have no waiting screen. Their list stays empty until the approval.
+- Admin apps before 4.1.0 approve the device by saving it.
+
+Devices registered before the update to 4.1.0 are approved.
+
+### Confirmation code
+
+The user enters the name during the registration, so the server can not check who registers. If the admin does not see the person, a code of 4 digits proves, that the shown device is the one to be approved. It is checked in the step **Validation** of the registration before similar devices are offered, so the data of another user can not be assumed for a foreign device. **Settings → Devices → Confirmation code** in the admin app offers three levels:
+
+| Level | Device shows | Admin app shows | The admin |
+| --- | --- | --- | --- |
+| **Off** (default) | no code | no code | only approves |
+| **Compare** | 4 digits | the same digits | confirms that they match or rejects the device |
+| **Enter** | 4 digits | four empty boxes | enters the digits, the last one goes on by itself. After 5 wrong codes the device is deleted |
+
+The level applies to devices, which register afterwards, and to all admin and registration apps of the server. Update them first: versions before 4.1.0 can not approve devices with **Compare** or **Enter**. If the mobile app of a device is too old to show a code, the admin is warned and confirms having checked the person. Changing the level needs the permission **Confirmation code** of the global settings.
+
+## Change the server
+
+If the address of the server changed and the device did not [move by itself](../setup/backend/operations.md), the user scans the connection settings QR code of the admin app under **Update connection settings**. The app shows the new server and asks before it connects:
+
+- If the code is signed by the server of the device, the app only asks to confirm it. The device receives the key to check this from its server on every start since 4.1.0.
+- Otherwise the app warns, since the code could lead to a foreign server. This is also the case, if the admin app or the server is older than 4.1.0 or the server lost its key. Only confirm codes received directly from the admin.
+
+The app changes the server only after the new one accepted the device. Otherwise it keeps the current connection. The registration is never lost by scanning a code.
+
+## Privacy consent
+
+After the [approval](#approval) of a new registration, before the app opens, the mobile app asks what it may share with the server beyond the data needed to work. Existing installations are asked once after the update. The name, the device, the registration date and the last activity are needed to work and are only listed. If the app has a privacy policy, it is linked there and next to the name in the registration, see [Customize](../customize/fork-and-release#customize).
+
+| Purpose | Setting |
+| --- | --- |
+| [Online status](./statistics#online-status) | Share online status |
+| [Backup of the playlists](./offline_playlists#backup-on-the-server) | Back up favorites on server |
+| [Backup of the settings](#settings-backup) | Back up settings on server |
+| [Listening statistics](./statistics) | Share listening statistics |
+
+- **Agree** turns all purposes on.
+- **Customize** shows a switch for each purpose. All switches are off, also those that were on before the update, and only the chosen ones are turned on with **Done**. If a backup stays off, its copy on the server is deleted, also a copy the admin assumed from an old device.
+- Without an answer the app does not open, sends no optional data and asks again on the next start.
+
+**Share listening statistics** covers only the plays of streamed records the app reports. The server counts the following itself and anonymously, regardless of the choice: the registered, active and deleted [devices](./statistics#devices), how many devices stream records at which time, but not which records, and the listeners of livestreams. Describe them in your privacy policy.
+
+The user changes the choices at any time in **Settings → Privacy & backup**. Removing the registration deletes the answer, so the next registration asks again.
+
+Identity records every answer and every later change with the version of the text, the choices, the time on the device and the time it was received, as evidence under article 7 (1) GDPR. The table `client_consent` contains the entries, and the user finds them in [Stored data](#stored-data). An entry is only added, if the answer changed; the latest 10 per client are kept, and all are deleted together with the client. The question works without connection: the device keeps the answer, applies it at once and sends it, when the server can be reached again, at the latest on the next start or resume. The same applies to Identity before 4.1.0.
+
+App versions before 4.1.0 do not ask. Ask your users to update the app.
+
+The question does not replace the privacy policy. Check with your data protection officer, whether the texts and the purposes fit your instance, e.g. for religious communities, whose member data can reveal religious beliefs.
+
+## Stored data
+
+**Settings → Info → My stored data** in the mobile app shows a summary of the data the server stores about the device: name, device, registration date, last activity, groups and the answers to the [privacy consent](#privacy-consent) from Identity, and the backed up playlists, settings, active share links and announcements addressed to the device from Media. **Export** shares a complete copy as JSON file with the share function of the platform, e.g. for a request under article 15 GDPR. The copy also contains the groups of the device, which grant access to records. The listening statistics and the device statistics are anonymous and contain no data of the device; the online status is kept in memory only.
+
+Each service answers at most 3 requests of a client in 10 minutes, above the limit with `429 Too Many Requests`. If only one service answers, the app shows and exports its part with a notice.
+
+## Settings backup
+
+The mobile app stores the personal settings of a client on the server as well, if **Back up settings on server** is on in **Settings → Privacy & backup**. It is off, until the user turns it on or agrees to the [privacy consent](#privacy-consent). The device stays the source of its settings: the server keeps a copy, which is used to move the settings to a new device. The admin cannot see the settings.
+
+The user chooses which categories are backed up:
+
+| Category | Settings |
+| --- | --- |
+| Display | Theme, colors and language |
+| List view | Elements shown in the list of records, the folder view and the [hidden groups](./groups#hide-groups-in-the-app) |
+| Playback & filters | Saved filters, continued playback and the cache duration |
+| Online status & announcements | Announcement banner. The online status is part of the copy, but a new device does not apply it, because it asks for the consent itself |
+| Download links | Defaults of new download links |
+
+The choice of the categories is backed up as well. Keys, tokens, the server address, the playback position and dismissed announcements are never sent.
+
+- The app sends the settings on start, on resume and shortly after a change, but only if they differ from the copy on the server.
+- Turning a category off removes it from the copy with the next upload. Turning **Back up settings on server** off deletes the copy on the server, the settings on the device are kept. The app applies this switch only after it stayed unchanged for 30 seconds, so switching it on and off quickly causes no requests.
+- When the admin assumes the old client during the registration of a new device, Media copies the settings of the old client to the new client. The new device applies them, including the chosen categories, on its next start or resume. Values the device does not know or support are ignored and keep the value of the device. If the transfer fails, the old client is kept and the admin app shows a message.
+- The server keeps at most 16 KB of settings per client and limits the requests of a client to 30 per minute. Above the limit it answers with `429 Too Many Requests` and `Retry-After`, and the app waits.
+- When a client is deleted, Media deletes its settings.
+- Servers without the backup answer with `404`. The app keeps the settings on the device only and the admin app transfers only groups and playlists. The demo backend [mml.demo](https://github.com/we-kode/mml.demo) accepts backups without storing them, so the app always finds an empty copy there.
+
+The section **Privacy & backup** of the app settings also contains **Share online status**, **Share listening statistics**, **Back up favorites on server** and the privacy policy.
 
 <ThemedImage
   alt="Clients"

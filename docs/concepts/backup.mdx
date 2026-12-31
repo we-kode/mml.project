@@ -1,0 +1,148 @@
+---
+sidebar_position: 12
+---
+
+# Backup of records
+
+My Media Lib can copy [records](./records) to a folder of the server, e.g. a mounted share of a NAS, and keep the tags of the files up to date. Without it, the files are often tagged by hand, stored on a NAS and uploaded again, and every change has to be made twice.
+
+The backup is optional. It is offered as soon as a [backup folder is mounted](../setup/backend/07-media.md#backup-folder).
+
+:::caution No complete backup of the server
+The backup contains the audio files with their tags. Groups, rules, transcripts, playlists, statistics, admins and clients are only in the databases, see [create dumps of the databases](../setup/backend/operations.md#2-create-dumps-of-the-databases). Files are replaced when their tags change, so turn on snapshots or versions on the NAS to get an older state back.
+:::
+
+## What is backed up
+
+- The files are the **MP3 files of the library** with the bitrate of the settings. The uploaded source file stays on the device of the admin and is neither changed nor backed up. If you need the uncompressed recording, keep it yourself.
+- The files contain title, artist, album, genre, language, track number, year and cover as ID3 tags. The tag `MML_BACKUP` marks the record a file belongs to.
+- If a record changes, only the tags of its file are replaced, the audio stays the same. This includes changes in the [catalog](./records#catalog), e.g. a renamed genre, changed covers and titles created by the [AI processing](./ai). Media looks for changes every 30 seconds.
+- **Media never deletes files of the backup.** If a record is deleted or its link is removed, the file stays. A record, which is deleted before its first backup, gets no file.
+
+If somebody demands the deletion of a recording, delete its file in the backup as well.
+
+## Turn the backup on and off
+
+Turn on **Settings → Upload → Backup → Use the backup** in the admin app. Media checks, whether it can write in the folder, and shows the reason, if it cannot. Turning it off stops the backup, although the folder stays mounted. Files and links are kept: when it is turned on again, Media writes the changes made meanwhile. Raw files uploaded meanwhile are not backed up, back them up by hand if needed. The settings show the state and the usage of the folder; the usage is also part of **Settings → Storage** and its [warning](../setup/backend/operations.md#storage-usage).
+
+Media remembers the kind of the drive, e.g. `cifs` for an SMB share. This recognizes a share, which is not mounted on the host: the folder then belongs to the disk of the host, and the copies wait instead of filling this disk. They are written by themselves, when the share is mounted again. Everything else goes on as usual. If the NAS moves to another address, nothing has to be changed in the admin app, as long as it is mounted to the same folder with the same protocol. After a change of the protocol, e.g. from SMB to NFS, choose **Connect** once.
+
+| State | Meaning |
+| --- | --- |
+| No backup folder is mounted | `BACKUP_PATH` is not set. |
+| Connected | Records are backed up. |
+| Does not answer | The drive is not reachable. Records are backed up, when it is back. |
+| Not mounted or another drive | The share is not mounted on the host. **Connect** accepts the new drive after a confirmation. |
+| May not write | The container has no rights in the folder. |
+| No free space | The drive is full. |
+
+### Example: mount a NAS without blocking the start of the server
+
+A network share in `/etc/fstab` can stop the start of the server, if the NAS is switched off or the network is not ready. With the following options the server always starts, and the share is mounted later:
+
+```bash title="/etc/fstab"
+//192.168.1.20/backup /mnt/mml-backup cifs credentials=/root/.smb-mml,uid=1001,gid=1001,file_mode=0660,dir_mode=0770,iocharset=utf8,soft,_netdev,nofail,x-systemd.mount-timeout=30s 0 0
+```
+
+| Option | Effect |
+| --- | --- |
+| `nofail` | The start goes on without waiting for the share, also if it cannot be mounted. **This is the most important option.** |
+| `_netdev` | The share is mounted after the network is available and unmounted before it is switched off. |
+| `x-systemd.mount-timeout=30s` | An attempt to mount the share ends after 30 seconds. |
+| `soft` | Requests end with an error, if the NAS disappears later, instead of waiting forever. |
+
+For NFS replace the entry with:
+
+```bash title="/etc/fstab"
+192.168.1.20:/volume1/backup /mnt/mml-backup nfs soft,timeo=100,_netdev,nofail,x-systemd.mount-timeout=30s 0 0
+```
+
+The system tries to mount the share only once during the start. This job tries it again every 5 minutes, until the NAS is available:
+
+```bash title="/etc/cron.d/mml-backup"
+*/5 * * * * root findmnt --mountpoint /mnt/mml-backup > /dev/null || timeout 60 mount /mnt/mml-backup > /dev/null 2>&1
+```
+
+Load the changes and check them, before you restart the server. `findmnt --verify` reports errors in `/etc/fstab`, the last command shows the mounted share:
+
+```bash
+sudo findmnt --verify
+sudo systemctl daemon-reload
+sudo mount /mnt/mml-backup
+findmnt --mountpoint /mnt/mml-backup
+```
+
+My Media Lib runs normally without the share: records are uploaded, edited, played and synchronized as usual. Only the copies for the NAS wait and are written by themselves, when the share is mounted again. Meanwhile nothing is written to the disk of the server instead. The credentials file, the rights and `BACKUP_PATH` are described in [Backup folder](../setup/backend/07-media.md#backup-folder).
+
+## Folders and file names
+
+**Folders and file names** composes the paths of new files of parts with a live preview. No scheme is given, templates are only a start:
+
+| Part | Options |
+| --- | --- |
+| Text | Any characters, which are allowed in file names, also spaces |
+| Year | 2 or 4 digits |
+| Month | Number with 1 or 2 digits, short or full name |
+| Day | 1 or 2 digits |
+| Weekday | Short or full name |
+| Session | Number of the session of the day with 1 to 3 digits |
+| Name of the session | Text entered when a session starts |
+| Track number | At least 1 to 5 digits, filled with zeros. Larger numbers are never cut |
+| Genre, title, artist, album, language, original file name | Upper or lower case, replacement of spaces |
+
+Add as many folder levels as you need, or none. The menu of the plus adds the separators `-`, `_` and space directly, **Own text** adds any other text. A click on a part changes its options; drag it or press `Ctrl` and an arrow key to move it. For values, which may be missing, a replacement can be set. Without one the part is left out together with the text in front of it. Months and weekdays can be written in another language than the app.
+
+**Use a template** offers the first four examples:
+
+| Path | Folders |
+| --- | --- |
+| `240511/240511-106_Speech.mp3` | One folder per day |
+| `240511/2/240511-106_Speech.mp3` | Subfolder per session |
+| `24051102/240511-106_Speech.mp3` | Folder per session |
+| `20240511/20240511 106 Speech.mp3` | Four-digit year with spaces |
+| `2024/05 May/2024-05-11 006 Title.mp3` | Folders per year and month |
+
+- Characters, which are not allowed in file names, are replaced or removed, and long names are shortened.
+- A new rule only applies to new files. Existing files keep their names, also if e.g. the genre changes. The form of the record offers to rename them.
+- If a name is used already, the new file gets a number, e.g. `(2)`. Files, which are not linked to a record, are never replaced.
+- If the rule contains the title and the AI still creates it, Media waits for it before the file is created, at most one day.
+
+## Back up raw files
+
+Records are backed up, when [raw files](./records#tagging-raw-files) are uploaded: the first step of a session offers **Back up**, which is on by default. If the rule contains the number or the name of the session, they are asked as well. The next number of the day is suggested. Uploads never wait for the backup. The page of the session shows, how many records wait for it.
+
+**Upload files** and **Upload folder** do not back up records, because these files usually are stored somewhere already.
+
+For existing records choose **Back up** in the menu of a record or for selected records. Records with a backup are skipped.
+
+## Backup of a record
+
+The section **Backup** in the tab **General** of the form of a record shows the file and its state. Admins with the permission **Records → Backup** can change it. These changes are saved with the form:
+
+- **Back up** adds the record to the backup or removes its link. The file stays, but is no longer updated.
+- **Path in the backup** is prefilled with the path of the rule and can be changed for a new file.
+- The folder icon at the end of the field chooses a file, which is already in the backup folder. Name, place and audio of the file stay, its tags are replaced after saving. Files linked to another record cannot be chosen.
+
+These actions are run at once and are only offered, when they are needed:
+
+| Action | Effect |
+| --- | --- |
+| **Rename** | Moves the file to the path of the current rule. |
+| **Replace tags** | Accepts a file, which was changed outside of My Media Lib, and replaces its tags. |
+| **Create** | Creates a file again, which was deleted or moved. |
+| **Try again** | Writes the file at once instead of waiting for the next attempt. |
+
+Existing files are never linked automatically.
+
+## Problems
+
+If a file was changed, deleted or moved by someone else, Media does not touch it anymore, until an admin decides in the form of the record. If a file cannot be written, Media tries it again after 1, 2, 4 minutes and so on, at most every 6 hours, without giving up.
+
+The filter **Backup** of the records finds backed up, waiting and not backed up records and those with a problem. A record has a problem, if its file was changed or is missing or could not be written five times. The lists show a notice for admins, who may change backups or their settings, while there are problems or new records wait for more than a day for a folder, which is not available.
+
+## Partner instances
+
+- The backup belongs to the instance. Links and paths are not sent to [partners](./federation).
+- Records received from partners are not backed up automatically, their owner is responsible for them. They can be backed up by hand. Changes of the owner then update the tags of the file.
+- If the owner deletes a record or a registration is removed together with its records, the files in the backup stay.
+- Use an own subfolder for every instance, if several instances use the same share.

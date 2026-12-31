@@ -8,6 +8,18 @@ Build your customized administration app for Linux, Windows and macOS. Set up th
 
 To build manually instead, follow the official guides for [Windows](https://docs.flutter.dev/deployment/windows), [Linux](https://docs.flutter.dev/deployment/linux) and [macOS](https://docs.flutter.dev/deployment/macos).
 
+## Run several builds on one computer
+
+The `customize` script sets the id of your `config/app.cfg` as bundle id on macOS, application id on Linux and package identity of the `.msix` on Windows. Installed releases of your fork and of other forks therefore keep their data apart.
+
+Builds started from the source, e.g. with `flutter run` or from `build/windows/x64/runner/Release`, use the ids of the original repository. On Windows they share the settings and the login with every other build started this way. Start them with an own storage namespace:
+
+```bash
+flutter run --dart-define=MML_STORAGE_NAMESPACE=dev
+```
+
+The namespace prefixes the keys of the stored settings, the login and the cover cache. Without it the keys stay unchanged, so existing installations keep their data. A build with a new namespace starts without connection settings.
+
 ## Linux
 
 The Linux build is an unsigned `.zip` of the app bundle. No secrets are needed.
@@ -49,6 +61,8 @@ Commit the public `sign.cer` to the branch `customization` of your fork; the wor
 ### 3. Install
 
 With a self-signed certificate, admins import `sign.cer` once before installing the `.msix`: open the file, choose **Install Certificate → Local Machine** and the store **Trusted People**.
+
+When a new version is released, the admin app shows an update hint. On Windows, **Update** downloads the `.msix` into the `Downloads` folder of the user, installs it with `Add-AppxPackage`, closes the app and Windows starts it again, if it ran for at least one minute. If the installation fails, for example because the certificate is not trusted, Explorer opens the folder with the `.msix` to install it manually. The downloaded file is deleted at the next start. An app not installed from the `.msix` opens the downloaded file as before. On macOS the `.dmg` and on Linux the folder of the `.zip` is opened.
 
 ## macOS
 

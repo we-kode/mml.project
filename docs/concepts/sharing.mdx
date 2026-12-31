@@ -8,7 +8,9 @@ My Media Lib offers three ways to share content and a setting to continue the la
 
 ## Links to searches and playbacks
 
-In the mobile app the link icon in the app bar of the list of records shares a link to the current search with all filters. The icon is only shown, while a search text or a filter is set. The link icon in the player shares the playing record at its current position.
+In the mobile app the chain icon in the app bar of the list of records (**Share filter link**) shares a link to the current search with all filters. The icon is only shown, while a search text or a filter is set. The chain icon in the player (**Share app link**) shares a link to the playing record at its current position.
+
+These links only open the app, they contain no recordings. The app explains this in a dialog before it shares the link. To send recordings to somebody, use a [download link](#download-links).
 
 The link points to the server and shows a page which opens the app. This page and the download page use the title and the colors of the app, see [Share](../setup/backend/media#style-the-share-pages). Whoever opens the link needs the app installed and [registered](./clients) on the same server. The app then shows the list with the same search or plays the record at the same position. Links of other servers are rejected. A search with more than 1000 filter values can not be shared, the app tells the user then.
 
@@ -22,12 +24,14 @@ Download links let anybody download records in a browser, without the app and wi
 2. Press the share icon in the app bar. In the admin app it is shown for every selection, in the mobile app only if the user may share the selection.
 3. Share the created link, for example with a messenger or e-mail.
 
-Whoever opens the link sees a page with the download button. The page is the same for all links and shows only the number of records, whether the link can be used only once and until when it is valid. A single record is downloaded as audio file, several records as ZIP archive named `Records_<date>.zip`. All files are named by the titles of the records. Titles longer than file systems allow are shortened.
+Whoever opens the link sees a page with the download button. The page is the same for all links and shows only the number of records, whether the link can be used only once and until when it is valid. A single record is downloaded as audio file, several records as ZIP archive named `Records_<date>.zip`. All files are named by the titles of the records. Titles longer than file systems allow are shortened. The files contain the current title, artist, album, genre, language, track number and cover of the records as ID3 tags. The server adds them during the download, so later changes and records uploaded before are included.
+
+If **Allow listening in the browser** is on, the page also shows a **Listen** button next to the download button, so the records can be listened to without downloading them. It opens one player with a list of all records. The records are played one after the other; a click on a record in the list plays it. The page itself contains no titles, so previews of messengers do not reveal them. The titles and artists are only loaded when **Listen** is pressed; records without title show *Recording 1*, *Recording 2* and so on. The records are only played in the browser, the apps do not open them. The option is on by default in the admin app and the mobile app 4.1.0 and newer. Links created before 4.1.0 can only be downloaded. Links of older apps can only be downloaded too, unless clients may not choose the link settings; then the client setting of the admin app applies.
 
 A link contains at most 200 records. Admins change this limit with `Share:MaxRecordsPerLink` in the [appsettings of the Media service](../setup/backend/media#share). A folder counts with all its records, so select smaller folders or fewer records and create several links for more. Admin app and mobile app tell when a selection is too large.
 
 :::info Single-use links
-Opening a link page does not use up a single-use link, so previews of messengers do not invalidate it. The link is used when the download is started. If the download is interrupted, for example because the connection is lost, a single-use link can not be used again and a new link must be created.
+Opening a link page does not use up a single-use link, so previews of messengers do not invalidate it. The link is used when the download is started. If listening is allowed, pressing **Listen** uses up a single-use link as well. Afterwards the records can only be played on the page on which **Listen** was pressed, as long as it stays open. The link can not be downloaded or opened again. The page tells this before. Such a link stays in the list of active links until it expires, so its creator can still delete it. Listening does not use up a link that can be used several times. If the download is interrupted, for example because the connection is lost, a single-use link can not be used again and a new link must be created.
 :::
 
 ### Validity and single use
@@ -36,26 +40,28 @@ Every link expires after the chosen validity of 1 hour, 1 day, 7 days, 30 days o
 
 ### Manage your links
 
-Admins and users manage the links they created themselves, nobody sees the links of others. In the admin app open **Settings → My active links**, in the mobile app **Settings → My active links** (shown to users who may share). The list shows the number of records, whether the link is a single-use link, the creation date and the expiry date of every active link.
+Admins and users manage the links they created themselves, nobody sees the links of others. In the admin app open **Settings → My active links**, in the mobile app **Settings → My active links** (shown to users who may share). The list shows the number of records, whether the link is a single-use link, whether it may be listened to in the browser, the creation date and the expiry date of every active link.
 
 If users lose the right to share a record of a link, the link is revoked. This happens a moment after a rule is changed or deleted, because the links are checked in the background, when a group is deleted and when the groups of a client change. Only the links containing a record the user may not share anymore are revoked, the other links stay valid. Changes of records, for example of their genre, are checked when the link is opened. Links of admins are never revoked this way. If the rights of a client can not be loaded from the Identity service, its links are kept. The mobile app loads the rights to share when the settings are opened and when the first record of a selection is selected. Deleting a link makes it invalid immediately. Everybody who already received the link can no longer download anything. The link itself is not stored on the server, only a hash of it, so it can not be shown again. Create a new link if you lost it. Used and expired links disappear from the list.
 
+The links of an admin are deleted together with the admin.
+
 ### Link settings of admins
 
-In the admin app under **Settings → Share links** admins choose validity and single use for their links. With **Use as default and do not ask again** these values are used without a dialog. Otherwise a dialog asks for the values every time an admin shares.
+In the admin app under **Settings → Share links** admins choose validity, single use and **Allow listening in the browser** for their links. With **Use as default and do not ask again** these values are used without a dialog. Otherwise a dialog asks for the values every time an admin shares.
 
 ### Link settings of users
 
 Under **Settings → Share links → Clients** admins decide how the links of users are created:
 
-- **Clients choose the link settings themselves** is off by default. The settings of the admin app for clients apply then (single-use link, 90 days by default) and the users get no options.
-- If it is on, users choose validity and single use in the mobile app, in the same way as admins. The settings page of the app is available without connection to the server and shows the section only to users who may share.
+- **Clients choose the link settings themselves** is off by default. The settings of the admin app for clients apply then (single-use link, 90 days and listening in the browser allowed by default; installations updated from an older version start with listening off) and the users get no options.
+- If it is on, users choose validity, single use and listening in the browser in the mobile app, in the same way as admins. The settings page of the app is available without connection to the server and shows the section only to users who may share.
 
 ### Who may share
 
-Admins may share all records. Users may only share records of their groups, which match a share rule of one of their groups. Admins manage the rules in the admin app on the page **Share**.
+Admins may share all records. Users may only share records of their groups, which match a share rule of one of their groups. Admins manage the rules in the admin app under **Library → Share**.
 
-A rule belongs to one or more groups and consists of genres, albums and artists, or it allows to share all records with the switch **Share all records**. The list of rules works like the list of announcements: the groups of a rule are shown as tags that can be changed directly, and a search finds rules by the names of their groups, genres, albums and artists. A rule without a group allows nobody to share. Within one criterion one match is enough (OR), all criteria of a rule must match (AND). An empty criterion matches everything, but every rule needs at least one genre, album or artist, unless it shares all records. A rule for all records allows the users of its groups to share every record of their groups. A record can be shared if any rule of any group of the user matches. Records received from [partners](./federation) are shared like own records: they need a group of the user and a matching rule, admins can always share them. Without a rule users can not share and do not see the share icon.
+A rule belongs to one or more groups and consists of genres, albums and artists, or it allows to share all records with the switch **Share all records**. A rule can have a name or a short description of at most 1000 characters, which the list shows as title with the genres, albums and artists below it. Without a name the list shows the genres, albums and artists as title. The list of rules works like the list of announcements: the groups of a rule are shown as tags that can be changed directly, and a search finds rules by their name and the names of their groups, genres, albums and artists. A rule without a group allows nobody to share. Within one criterion one match is enough (OR), all criteria of a rule must match (AND). An empty criterion matches everything, but every rule needs at least one genre, album or artist, unless it shares all records. A rule for all records allows the users of its groups to share every record of their groups. A record can be shared if any rule of any group of the user matches. Records received from [partners](./federation) are shared like own records: they need a group of the user and a matching rule, admins can always share them. Without a rule users can not share and do not see the share icon.
 
 If the user selects several records and may only share some of them, the app notifies the user and only the allowed records are shared.
 

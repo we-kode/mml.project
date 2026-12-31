@@ -60,9 +60,9 @@ CONF_TEMPLATE=/home/media/medialib/proxy
 ## Optional. Path to the folder on host where the access.log and error.log of the proxy are written. Must be writable by the proxy.
 ## Share links are not logged. Rotate the logs on the host, e.g. with logrotate.
 PROXY_LOGS=/home/media/medialib/proxy/logs
-## Upload file limit to prevent huge files to be uplaoded to server.
+## Upload file limit to prevent huge files to be uplaoded to server. One hour of uncompressed WAV audio needs about 650 MB.
 ## Must be larger than Federation:ChunkSizeMb of every partner instance (default 32 MB), which sends records to this instance.
-#FILE_UPLOAD_LIMIT=100m
+#FILE_UPLOAD_LIMIT=2g
 ...
 ```
 
@@ -71,6 +71,17 @@ Set user rights of the folder to the [docker user](./01-prepare-server.md#create
 ```bash
 sudo chown -R 1001:1001 proxy/
 sudo docker compose up wekode.mml.reverseproxy -d
+```
+
+## Livestreams
+
+The proxy forwards `/livestream/webrtc/` and `/livestream/hls/` to the [media server of the livestreams](./07-media.md#media-server-of-the-livestreams). The audio and video of livestreams in real time travel directly to the media server on the UDP port `LIVESTREAM_UDP_PORT`.
+
+If listeners outside the local network shall get real time without an additional port forwarding, set `LIVESTREAM_TCP_PORT` in the `.env` file to the public port of the proxy, usually 443. The proxy then shares its TLS port: TLS connections reach the apps and the api as before, all other connections reach the media server. This requires `PROXY_TLS=true`. TCP reacts more slowly to lost packets than UDP, so a forwarded UDP port gives the best quality.
+
+```bash
+## Optional. Shares the TLS port with the media of livestreams. Set it to the public port of the proxy, usually 443.
+# LIVESTREAM_TCP_PORT=443
 ```
 
 ## Logs
