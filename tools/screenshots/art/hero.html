@@ -1,0 +1,18 @@
+<!doctype html><meta charset=utf8><style>
+@font-face{font-family:R;font-weight:500;src:url(fonts/Roboto-Medium.ttf)}
+*{margin:0;box-sizing:border-box}body{width:2000px;height:1060px;overflow:hidden;font-family:R;font-weight:500;position:relative}
+svg.bg{position:absolute;inset:0}
+.win{position:absolute;left:150px;top:100px;width:1440px;border-radius:20px;overflow:hidden;box-shadow:0 40px 110px #000a1f99,0 0 0 1.5px var(--e)}
+.tb{height:44px;background:var(--b);display:flex;align-items:center;gap:26px;justify-content:flex-end;padding:0 22px}.tb i{width:14px;height:14px;border:2px solid var(--t);opacity:.75}.tb i:first-child{height:2px;border:0;background:var(--t)}.tb i:last-child{border:0;background:linear-gradient(45deg,transparent 43%,var(--t) 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,var(--t) 43% 57%,transparent 57%)}
+.win img,.ph img{display:block;width:100%}
+.ph{position:absolute;width:var(--w);border-radius:calc(var(--w)*.125);padding:calc(var(--w)*.026);background:linear-gradient(135deg,#4b505b,#14161b 22%,#0a0b0e 75%,#3a3e47);box-shadow:0 36px 90px #000a1fb0,inset 0 0 0 2px #7a808c}
+.s{border-radius:calc(var(--w)*.1);overflow:hidden;position:relative}
+.cam{position:absolute;left:50%;top:calc(var(--w)*.021);width:calc(var(--w)*.042);height:calc(var(--w)*.042);margin-left:calc(var(--w)*-.021);border-radius:50%;background:#06070a}
+.c{position:absolute;left:calc(var(--w)*.075);top:calc(var(--w)*.024);font-size:calc(var(--w)*.036)}
+</style><body><script>
+const dark=location.hash=='#dark',m=dark?'dark':'light',W=2000,H=1060;
+document.body.style.cssText=dark?'--b:#191c20;--t:#e1e2e8;--e:#43474e':'--b:#e6e8ee;--t:#43474e;--e:#ffffff66';
+let p='';[[.55,.13,"#f2b56b",.95,.014,0],[.6,.15,"#b3c6e8",.55,.022,.35],[.66,.16,"#2f6ad6",.75,.04,.8],[.74,.14,"#0c3a8d",.8,.08,1.3]].forEach(([y,a,c,o,t,f])=>{const g=x=>H*(y+a*Math.sin(x/W*4.6+f+2.4)+a*.4*Math.sin(x/W*9.7+f*2));let u='',d='';for(let x=0;x<=W;x+=20){const h=H*t*(.55+.45*Math.sin(x/W*7+f));u+=`${x?'L':'M'}${x} ${g(x)-h/2}`;d=`L${x} ${g(x)+h/2}`+d}p+=`<path d="${u}${d}Z" fill="${c}" opacity="${o}"/>`});
+const ph=(f,l,t,w,r)=>`<div class=ph style="--w:${w}px;left:${l}px;top:${t}px;transform:rotate(${r}deg)"><div class=s><img src="../raw-docs/${m}/${f}.png"><div class=cam></div><div class=c style="color:${dark?'#e1e2e8':'#191c20'}">9:41</div></div></div>`;
+document.body.innerHTML=`<svg class=bg width=${W} height=${H}><defs><linearGradient id=a x1=0 y1=0 x2=1 y2=1><stop offset=0 stop-color="#001a41"/><stop offset=1 stop-color="${dark?'#0c3a8d':'#0e42a0'}"/></linearGradient></defs><rect width=${W} height=${H} fill="url(#a)"/>${p}</svg><div class=win><div class=tb><i></i><i></i><i></i></div><img src="../raw-admin/${m}/records.png"></div>`+ph('player2',1470,130,400,5);
+</script>

@@ -1,0 +1,74 @@
+--- a/lib/components/common/cover_image.dart
++++ b/lib/components/common/cover_image.dart
+@@ -1,34 +1,25 @@
+-import 'package:cached_network_image/cached_network_image.dart';
+-import 'package:material_symbols_icons/symbols.dart';
+-import 'package:material_ui/material_ui.dart';
+-import 'package:mml_admin/components/lists/shimmer_cover.dart';
+-import 'package:mml_admin/manager/image_cache_manager.dart';
+-
+-/// Image of the cover stored in the file with the [fileName] on the server.
+-class CoverImage extends StatelessWidget {
+-  /// Name of the file.
+-  final String fileName;
+-
+-  /// How the image fills its space.
+-  final BoxFit? fit;
+-
+-  /// Width of the shown image in logical pixels, by which large images are
+-  /// decoded smaller, or null to decode the whole image.
+-  final double? width;
+-
+-  /// Initializes the image.
+-  const CoverImage(this.fileName, {super.key, this.fit, this.width});
+-
+-  @override
+-  Widget build(BuildContext context) => CachedNetworkImage(
+-    cacheKey: fileName,
+-    imageUrl: fileName,
+-    fit: fit,
+-    memCacheWidth: width == null
+-        ? null
+-        : (width! * MediaQuery.devicePixelRatioOf(context)).ceil(),
+-    placeholder: (context, url) => const ShimmerCover(),
+-    errorWidget: (context, url, error) => const Icon(Symbols.music_note_2),
+-    cacheManager: ImageCacheManager(),
+-  );
+-}
++import 'dart:io';
++import 'package:cached_network_image/cached_network_image.dart';
++import 'package:material_symbols_icons/symbols.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:mml_admin/components/lists/shimmer_cover.dart';
++import 'package:mml_admin/manager/image_cache_manager.dart';
++
++/// Image of the cover stored in the file with the [fileName] on the server.
++class CoverImage extends StatelessWidget {
++  /// Name of the file.
++  final String fileName;
++
++  /// How the image fills its space.
++  final BoxFit? fit;
++
++  /// Width of the shown image in logical pixels, by which large images are
++  /// decoded smaller, or null to decode the whole image.
++  final double? width;
++
++  /// Initializes the image.
++  const CoverImage(this.fileName, {super.key, this.fit, this.width});
++
++  @override
++  Widget build(BuildContext context) => Image.file(File('../art/covers/c${int.parse(fileName.substring(9, 16))}.png'), fit: fit ?? BoxFit.cover, cacheWidth: 400);
++}
+--- a/lib/services/common/api.dart
++++ b/lib/services/common/api.dart
+@@ -106,7 +106,9 @@
+   /// Initializes the [dio] instance with interceptors for the default handling.
+   ///
+   /// Adds interceptors for error handling if [addErrorHandling] is set to true.
++  static HttpClientAdapter? shotAdapter;
+   void initDio(Dio dio, bool addErrorHandling) {
++    if (shotAdapter != null) dio.httpClientAdapter = shotAdapter!;
+     _addRequestOptionsInterceptor(dio);
+ 
+     if (addErrorHandling) {
