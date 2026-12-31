@@ -17,6 +17,7 @@ The apps always communicate with the backend over https. Where TLS is terminated
 | --- | --- | --- | --- |
 | TLS everywhere (default) | `PROXY_TLS=true` | `TLS` with pfx certificate | `.crt`, `.key` and `.pfx` |
 | TLS only at the reverse proxy | `PROXY_TLS=true` | no `TLS:Cert`, http in the docker network | `.crt` and `.key` |
+| [Automatic certificate](#automatic-certificate) | `PROXY_TLS=true`, `ACME_DOMAIN` | no `TLS:Cert`, http in the docker network | none, the reverse proxy requests it |
 | TLS at an [external proxy](./operations.md#ssl-termination-at-an-external-proxy) | `PROXY_TLS=false` | no `TLS:Cert`, http in the docker network | none, the external proxy owns the certificate |
 | Both at the same time, e.g. while [moving to another domain](./operations.md#move-to-another-domain) | `PROXY_TLS=both` | like the variants above | `.crt` and `.key` of the old domain |
 
@@ -40,6 +41,28 @@ VOL_CERTS=/home/mml/medialib/certs
 ## the ssl certificate name on host for .crt and .key without extension.
 CERT_NAME=domain.name
 ```
+
+### Automatic certificate
+
+The reverse proxy can request a free certificate at [Let's Encrypt](https://letsencrypt.org) and renew it itself. No other program is needed. Set in the `.env` file:
+
+```bash
+PROXY_TLS=true
+## The domain without port.
+ACME_DOMAIN=mml.example.com
+## Optional. The email address of the account at the authority.
+ACME_EMAIL=admin@example.com
+## The port of the server, to which port 80 is forwarded.
+HTTP_PORT=80
+```
+
+- By setting `ACME_DOMAIN` you accept the [terms of service](https://letsencrypt.org/repository/) of Let's Encrypt.
+- Let's Encrypt checks the domain on port 80 from outside. Forward it to `HTTP_PORT` and keep it open for the renewals. Everything except the check is answered with `404` there.
+- `CERT_NAME` is not used. `VOL_CERTS` is still needed for the [trusted root certificates](#trusted-root-certificates).
+- Until the certificate is issued, usually some seconds after the start, https connections are refused. The reasons of failures are in `error.log` of `PROXY_LOGS`. The number of attempts is [limited](https://letsencrypt.org/docs/rate-limits/).
+- The certificate is stored in the docker volume `wekode.mml.acme` and not part of backups. It is requested again, if it is missing.
+- With `PROXY_TLS=both` the certificate is still used, but not renewed, because `HTTP_PORT` belongs to the external proxy.
+- Another authority, which supports ACME, is set with `ACME_DIRECTORY`.
 
 ### Trusted root certificates
 

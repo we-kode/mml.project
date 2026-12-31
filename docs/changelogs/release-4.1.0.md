@@ -15,6 +15,7 @@ Existing installations follow the [upgrade guide](#upgrade-from-402) at the end 
 - [Installer](../setup/backend/installer.md) for new installations, updates, settings and backups, in the browser or the terminal.
 - Media server for [livestreams](../concepts/livestreams/index.mdx) in real time. It is optional and off by default.
 - Optional folder for the [backup of records](../concepts/backup.mdx), e.g. on a NAS.
+- The reverse proxy requests and renews its [certificate automatically](../setup/backend/02-certificates-and-keys.md#automatic-certificate), if you want.
 - The reverse proxy serves the [privacy policy and legal information](../setup/backend/05-reverse-proxy.md#privacy-policy-and-legal-information).
 - Uploads up to 2 GB are allowed by default.
 
