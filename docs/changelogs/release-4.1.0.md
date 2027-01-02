@@ -1,7 +1,7 @@
 ---
 title: 4.1.0
 slug: /changelogs/4.1.0
-sidebar_position: 0
+sidebar_position: 1
 ---
 
 # Release 4.1.0
