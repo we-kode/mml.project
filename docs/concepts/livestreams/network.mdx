@@ -28,7 +28,8 @@ A listener in the hall using **mobile data** is outside the local network. Witho
 
 - **Recommended:** If MML is reachable from outside on port 443 anyway, which is needed for listeners with mobile data, use **B**. It needs no additional release at the router.
 - **B and C together:** Both can be set up at the same time. The apps prefer UDP and use TCP, where UDP is blocked.
-- **No own port 443:** If MML runs behind an http tunnel or a proxy of the hoster, B and C are not possible. Use D, or let the listeners in the hall use the WLAN of the hall (variant A).
+- **External proxy, e.g. Nginx Proxy Manager:** B is not possible. Use A with HLS outside, see [Behind an external proxy](#behind-an-external-proxy), or C for real time.
+- **No own port 443:** If MML runs behind an http tunnel or a proxy of the hoster and no port can be forwarded, B and C are not possible. Use D, or let the listeners in the hall use the WLAN of the hall (variant A).
 - **TURN servers** are not supported in this release. The apps connect only to the addresses of `LIVESTREAM_HOSTS`.
 
 So there are two scenarios: **without release to the outside** is variant A alone, with real time in the local network and HLS outside. **With release to the outside** is variant B, C or D on top of A, with real time also outside.
@@ -50,6 +51,43 @@ Listeners in the local network get real time, nothing is opened to the internet.
 4. Start the deployment again: `sudo docker compose up -d`.
 
 **Test:** See [Test in the local network](#test-in-the-local-network). Listeners with mobile data hear the livestream 1 to 3 seconds later, this is expected with variant A.
+
+### Behind an external proxy
+
+If an external proxy like Nginx Proxy Manager terminates TLS (`PROXY_TLS=false` or `both`), listeners outside get HLS over its port 443. No further port and no UDP forwarding is needed. Variant B is not possible there: `LIVESTREAM_TCP_PORT` requires `PROXY_TLS=true`, otherwise the reverse proxy of MML does not start. For real time outside add [variant C](#variant-c-forward-the-udp-port).
+
+1. Set up the external proxy as described in [SSL termination at an external proxy](../../setup/backend/operations.md#ssl-termination-at-an-external-proxy). With `PROXY_TLS=both` forward it to `HTTP_PORT` instead of `SSL_PORT`.
+2. Set in the `.env` file only the LAN address and leave `LIVESTREAM_TCP_PORT` unset:
+
+   ```bash
+   COMPOSE_PROFILES=livestreams
+   LIVESTREAM_HOSTS=<server-lan-address>
+   ```
+
+3. Nginx Proxy Manager: enable **Websockets Support** of the proxy host, otherwise listening ends after two minutes, and switch off **Cache Assets**. Enter in the tab **Advanced**:
+
+   ```nginx
+   client_max_body_size 0;
+   proxy_http_version 1.1;
+   proxy_request_buffering off;
+   proxy_buffering off;
+   proxy_read_timeout 1d;
+   proxy_send_timeout 1d;
+   ```
+
+   Without these settings the proxy holds back the endless upload of broadcast software like BUTT. The reverse proxy of MML still limits all other uploads to `FILE_UPLOAD_LIMIT`.
+4. Start the deployment again: `sudo docker compose up -d`.
+
+The app tries real time first, so the first start outside can take up to about 10 seconds. Afterwards it uses HLS at once for 10 minutes in the same type of network.
+
+**Sending:** The external proxy only passes the signalling of WHIP, e.g. of OBS. Picture and sound travel directly to the media server on UDP 8189, independent of where TLS is terminated:
+
+| Sender | In the local network | From outside |
+| --- | --- | --- |
+| OBS with WHIP | works | needs [variant C](#variant-c-forward-the-udp-port) |
+| BUTT (Icecast) | works | works over port 443 |
+
+**Test:** Open a live livestream on a phone with mobile data. The admin app must count it over HLS.
 
 ## Variant B: shared port 443
 

@@ -268,7 +268,7 @@ The admin app lists the sources of the sound server for virtual sound cards, e.g
 
 #### Encoders sending with RTMP or SRT
 
-OBS and other encoders send with WHIP over the reverse proxy without any further port. To receive RTMP or SRT, switch them on in the `.env` file. Encoders send to the path `ingest/{id}` of the livestream with the credentials for sending of the admin app, e.g. `rtmp://mml.example.com:1935/ingest/{id}?user=source&pass={password}`.
+OBS and other encoders connect with WHIP over the reverse proxy. The media travel directly to the media server like for listeners, so sending from outside needs the [forwarded UDP port](../../concepts/livestreams/network.mdx#variant-c-forward-the-udp-port). To receive RTMP or SRT, switch them on in the `.env` file. Encoders send to the path `ingest/{id}` of the livestream with the credentials for sending of the admin app, e.g. `rtmp://mml.example.com:1935/ingest/{id}?user=source&pass={password}`.
 
 ```bash
 ## Optional. Lets encoders send with RTMP (TCP) or SRT (UDP).
