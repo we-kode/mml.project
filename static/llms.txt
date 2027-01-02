@@ -49,7 +49,7 @@
 ## Livestreams
 
 - [Livestreams](https://we-kode.github.io/mml.project/concepts/livestreams): Source types, delays, states and security of livestreams.
-- [Livestreams in the network](https://we-kode.github.io/mml.project/concepts/livestreams/network): Real time in the local network and outside: variants without release, shared port 443, UDP port forwarding and UDP tunnel to a VPS, with tests.
+- [Livestreams in the network](https://we-kode.github.io/mml.project/concepts/livestreams/network): Real time in the local network and outside: variants without release, HLS behind an external proxy, shared port 443, UDP port forwarding and UDP tunnel to a VPS, with tests.
 - [Example: Internet radio](https://we-kode.github.io/mml.project/concepts/livestreams/examples/internet-radio): Pass on a web radio, Icecast or HLS stream.
 - [Example: BUTT (Icecast)](https://we-kode.github.io/mml.project/concepts/livestreams/examples/butt-icecast): Broadcast software sending like to an Icecast server.
 - [Example: OBS with WHIP](https://we-kode.github.io/mml.project/concepts/livestreams/examples/obs-whip): Audio and video from OBS Studio with WHIP.

@@ -5,7 +5,7 @@ title: OBS with WHIP
 
 # OBS with WHIP (audio and video)
 
-[OBS Studio](https://obsproject.com/) sends picture and sound with WHIP to MML. WHIP runs over the domain of MML and needs no further port. The delay until the media server is below 0.2 seconds.
+[OBS Studio](https://obsproject.com/) sends picture and sound with WHIP to MML. WHIP connects over the domain of MML, also behind an external proxy, which terminates TLS. Picture and sound travel directly to the media server: in the local network no port has to be forwarded, from outside set up [variant C](../network.mdx#variant-c-forward-the-udp-port), because OBS sends over UDP. The delay until the media server is below 0.2 seconds.
 
 ## You need
 
